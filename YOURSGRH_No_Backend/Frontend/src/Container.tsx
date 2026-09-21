@@ -46,10 +46,10 @@ const RootRedirect = () => {
   const emp   = getEmployee();
 
   if (!token || !emp || isTokenExpired(token)) return <Navigate to="/login" replace />;
-  if (emp.mustChangePassword)  return <Navigate to="/change-password" replace />;
-  if (emp.role === "ADMIN")    return <Navigate to="/admin" replace />;
-  if (emp.role === "RH")       return <Navigate to="/rh" replace />;
-  if (emp.role === "MANAGER")  return <Navigate to="/manager" replace />;
+  if (emp.mustChangePassword)       return <Navigate to="/change-password" replace />;
+  if (emp.role?.nom === "ADMIN")    return <Navigate to="/admin" replace />;
+  if (emp.role?.nom === "RH")       return <Navigate to="/rh" replace />;
+  if (emp.role?.nom === "MANAGER")  return <Navigate to="/manager" replace />;
   return <Navigate to="/employee" replace />;
 };
 
@@ -74,7 +74,7 @@ const PrivateRoute = ({ children, role }: PrivateRouteProps) => {
     return <Navigate to="/change-password" replace />;
   }
 
-  if (role && employee.role !== role.toUpperCase()) {
+  if (role && employee.role?.nom !== role.toUpperCase()) {
     return <Navigate to="/login" replace />;
   }
 

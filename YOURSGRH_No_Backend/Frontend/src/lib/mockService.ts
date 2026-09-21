@@ -64,26 +64,25 @@ function setStoreOne<T>(key: string, data: T): void {
 // ─── Initialisation des données (appelée au démarrage) ────────────────────────
 
 export function initMockData(): void {
-  // N'initialise que si pas encore fait
-  if (!localStorage.getItem("mock_initialized")) {
-    localStorage.setItem("grh_employees",    JSON.stringify(EMPLOYEES_DEFAULT));
-    localStorage.setItem("grh_departements", JSON.stringify(DEPARTEMENTS_DEFAULT));
-    localStorage.setItem("grh_contrats",     JSON.stringify(CONTRATS_DEFAULT));
-    localStorage.setItem("grh_conges",       JSON.stringify(CONGES_DEFAULT));
-    localStorage.setItem("grh_types_conges", JSON.stringify(TYPES_CONGES_DEFAULT));
-    localStorage.setItem("grh_fiches_paie",  JSON.stringify(FICHES_PAIE_DEFAULT));
-    localStorage.setItem("grh_formations",   JSON.stringify(FORMATIONS_DEFAULT));
-    localStorage.setItem("grh_cycles_eval",  JSON.stringify(CYCLES_EVALUATION_DEFAULT));
-    localStorage.setItem("grh_evaluations",  JSON.stringify(EVALUATIONS_DEFAULT));
-    localStorage.setItem("grh_heures_sup",   JSON.stringify(HEURES_SUP_DEFAULT));
-    localStorage.setItem("grh_objectifs",    JSON.stringify(OBJECTIFS_DEFAULT));
-    localStorage.setItem("grh_competences_emp", JSON.stringify(COMPETENCES_EMPLOYES_DEFAULT));
-    localStorage.setItem("grh_notifications",JSON.stringify(NOTIFICATIONS_DEFAULT));
-    localStorage.setItem("grh_rapports",     JSON.stringify(RAPPORTS_DEFAULT));
-    localStorage.setItem("grh_predictions",  JSON.stringify(PREDICTIONS_DEFAULT));
-    localStorage.setItem("grh_parametres",   JSON.stringify(PARAMETRES_RH_DEFAULT));
-    localStorage.setItem("mock_initialized", "1");
-  }
+  // Initialise chaque clé individuellement si elle est absente,
+  // de sorte qu'une clé supprimée/corrompue soit toujours recréée.
+  if (!localStorage.getItem("grh_employees"))        localStorage.setItem("grh_employees",       JSON.stringify(EMPLOYEES_DEFAULT));
+  if (!localStorage.getItem("grh_departements"))     localStorage.setItem("grh_departements",    JSON.stringify(DEPARTEMENTS_DEFAULT));
+  if (!localStorage.getItem("grh_contrats"))         localStorage.setItem("grh_contrats",        JSON.stringify(CONTRATS_DEFAULT));
+  if (!localStorage.getItem("grh_conges"))           localStorage.setItem("grh_conges",          JSON.stringify(CONGES_DEFAULT));
+  if (!localStorage.getItem("grh_types_conges"))     localStorage.setItem("grh_types_conges",    JSON.stringify(TYPES_CONGES_DEFAULT));
+  if (!localStorage.getItem("grh_fiches_paie"))      localStorage.setItem("grh_fiches_paie",     JSON.stringify(FICHES_PAIE_DEFAULT));
+  if (!localStorage.getItem("grh_formations"))       localStorage.setItem("grh_formations",      JSON.stringify(FORMATIONS_DEFAULT));
+  if (!localStorage.getItem("grh_cycles_eval"))      localStorage.setItem("grh_cycles_eval",     JSON.stringify(CYCLES_EVALUATION_DEFAULT));
+  if (!localStorage.getItem("grh_evaluations"))      localStorage.setItem("grh_evaluations",     JSON.stringify(EVALUATIONS_DEFAULT));
+  if (!localStorage.getItem("grh_heures_sup"))       localStorage.setItem("grh_heures_sup",      JSON.stringify(HEURES_SUP_DEFAULT));
+  if (!localStorage.getItem("grh_objectifs"))        localStorage.setItem("grh_objectifs",       JSON.stringify(OBJECTIFS_DEFAULT));
+  if (!localStorage.getItem("grh_competences_emp"))  localStorage.setItem("grh_competences_emp", JSON.stringify(COMPETENCES_EMPLOYES_DEFAULT));
+  if (!localStorage.getItem("grh_notifications"))    localStorage.setItem("grh_notifications",   JSON.stringify(NOTIFICATIONS_DEFAULT));
+  if (!localStorage.getItem("grh_rapports"))         localStorage.setItem("grh_rapports",        JSON.stringify(RAPPORTS_DEFAULT));
+  if (!localStorage.getItem("grh_predictions"))      localStorage.setItem("grh_predictions",     JSON.stringify(PREDICTIONS_DEFAULT));
+  if (!localStorage.getItem("grh_parametres"))       localStorage.setItem("grh_parametres",      JSON.stringify(PARAMETRES_RH_DEFAULT));
+  localStorage.setItem("mock_initialized", "1");
 }
 
 // ─── Générateur d'ID ─────────────────────────────────────────────────────────
