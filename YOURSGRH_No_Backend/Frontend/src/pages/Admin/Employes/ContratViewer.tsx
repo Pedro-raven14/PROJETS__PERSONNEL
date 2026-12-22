@@ -110,7 +110,7 @@ const ContratViewer = ({ contrat, employee, onClose }: Props) => {
             <AlertCircle style={{ width: '3rem', height: '3rem', margin: '0 auto 1rem', opacity: 0.6 }} />
             <p style={{ margin: 0, fontSize: '1rem', fontWeight: 600 }}>Aucun document disponible</p>
             <p style={{ margin: '0.5rem 0 0', fontSize: '0.875rem', opacity: 0.7 }}>
-              Le PDF n'a pas encore été généré pour ce contrat
+              Les documents PDF ne sont pas disponibles en mode démo (ils sont produits par le backend).
             </p>
           </div>
         ) : iframeError ? (

@@ -14,7 +14,7 @@ const Admin_layout = ({ children, clearToken }: Props) => {
   const [collapsed, setCollapsed] = useState(() => window.innerWidth < 768);
 
   return (
-    <div style={{ display: 'flex', height: '100vh', overflow: 'hidden', backgroundColor: 'var(--color-background)' }}>
+    <div className="app-screen" style={{ display: 'flex', overflow: 'hidden', backgroundColor: 'var(--color-background)' }}>
       <Sidebar_admin collapsed={collapsed} onToggle={() => setCollapsed(c => !c)} />
       <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0, overflow: 'hidden' }}>
         <TopBar onToggleSidebar={() => setCollapsed(c => !c)} clearToken={clearToken} />

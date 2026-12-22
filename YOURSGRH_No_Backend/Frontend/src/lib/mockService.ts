@@ -85,6 +85,33 @@ export function initMockData(): void {
   localStorage.setItem("mock_initialized", "1");
 }
 
+// ─── Réinitialisation de la démo (bouton du bandeau) ──────────────────────────
+// Efface toutes les données modifiées (clés grh_*) et restaure les données
+// d'origine. La session reste ouverte si l'utilisateur connecté existe dans les
+// données d'origine (profil rechargé depuis ces données), sinon elle est fermée.
+
+export function resetDemoData(): void {
+  Object.keys(localStorage)
+    .filter((k) => k.startsWith("grh_"))
+    .forEach((k) => localStorage.removeItem(k));
+  initMockData();
+
+  const raw = localStorage.getItem("employee");
+  if (!raw) return;
+  try {
+    const current = JSON.parse(raw);
+    const fresh = EMPLOYEES_DEFAULT.find((e) => e.userId === current?.userId);
+    if (fresh) {
+      localStorage.setItem("employee", JSON.stringify(fresh));
+      return;
+    }
+  } catch {
+    // session illisible : on la ferme ci-dessous
+  }
+  localStorage.removeItem("token");
+  localStorage.removeItem("employee");
+}
+
 // ─── Générateur d'ID ─────────────────────────────────────────────────────────
 
 function nextId(items: { [key: string]: any }[]): number {

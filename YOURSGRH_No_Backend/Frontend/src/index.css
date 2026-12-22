@@ -83,6 +83,23 @@
   }
 }
 
+/* ── Bandeau « Mode démo » ── */
+:root {
+  --demo-banner-h: 2.25rem;
+}
+
+.demo-banner {
+  height: var(--demo-banner-h);
+  position: relative;
+  z-index: 60;
+}
+
+/* Hauteur d'un écran de l'application, bandeau de démo déduit */
+.app-screen {
+  height: calc(100vh - var(--demo-banner-h));
+  height: calc(100dvh - var(--demo-banner-h));
+}
+
 /* Base styles */
 *, *::before, *::after {
   border-color: var(--color-border);

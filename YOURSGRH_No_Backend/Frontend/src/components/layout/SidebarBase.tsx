@@ -137,7 +137,7 @@ export function SidebarBase({ collapsed, onToggle, groups, permissions, appName 
     <aside style={{
       width: isMobile ? '16rem' : (collapsed ? '3.5rem' : '16rem'),
       minWidth: isMobile ? '16rem' : (collapsed ? '3.5rem' : '16rem'),
-      height: '100vh',
+      height: isMobile ? '100dvh' : '100%',
       display: 'flex',
       flexDirection: 'column',
       backgroundColor: 'var(--color-sidebar)',

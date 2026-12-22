@@ -189,7 +189,7 @@ const Rapports = () => {
       <div style={{ background: "var(--color-card)", border: "1px solid var(--color-border)", borderRadius: "0.75rem", padding: "1.25rem" }}>
         <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "1rem" }}>
           <BarChart3 size={18} color="var(--color-primary)" />
-          <h2 style={{ margin: 0, fontSize: "1rem", fontWeight: 600, fontFamily: "var(--font-display)" }}>Générer un rapport PDF</h2>
+          <h2 style={{ margin: 0, fontSize: "1rem", fontWeight: 600, fontFamily: "var(--font-display)" }}>Générer un rapport</h2>
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
           {TYPES.map(t => (
@@ -210,7 +210,7 @@ const Rapports = () => {
           ))}
         </div>
         <p style={{ margin: "0.75rem 0 0", fontSize: "0.75rem", color: "var(--color-muted-foreground)" }}>
-          Le rapport sera généré en PDF et stocké dans la liste ci-dessous.
+          Le rapport est ajouté à la liste ci-dessous. En mode démo, aucun fichier PDF n'est produit.
         </p>
       </div>
 

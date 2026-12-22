@@ -99,7 +99,7 @@ const CreateContrat = ({ employee, onClose, onSuccess }: Props) => {
               Contrat créé avec succès !
             </p>
             <p style={{ margin: '0.5rem 0 0', fontSize: '0.875rem', color: 'var(--color-muted-foreground)' }}>
-              Le PDF a été généré et {employee.prenom} a été notifié(e) pour le signer.
+              Le contrat de {employee.prenom} est enregistré, en attente de signature. (Mode démo : aucun PDF n'est généré.)
             </p>
           </div>
         ) : (
@@ -113,7 +113,7 @@ const CreateContrat = ({ employee, onClose, onSuccess }: Props) => {
 
             {/* Info */}
             <div style={{ marginBottom: '1.25rem', padding: '0.75rem', borderRadius: '0.5rem', backgroundColor: 'color-mix(in srgb, var(--color-primary) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--color-primary) 20%, transparent)', fontSize: '0.8125rem', color: 'var(--color-primary)' }}>
-              Un PDF sera généré automatiquement. {employee.prenom} recevra une notification pour le signer depuis son espace.
+              Le contrat sera enregistré en attente de signature. En mode démo, aucun PDF n'est généré.
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
@@ -187,7 +187,7 @@ const CreateContrat = ({ employee, onClose, onSuccess }: Props) => {
                 Passer pour l'instant
               </button>
               <button onClick={handleSubmit} disabled={saving} style={btnPrimary}>
-                {saving ? "Génération du PDF..." : "Créer le contrat"}
+                {saving ? "Création..." : "Créer le contrat"}
               </button>
             </div>
           </>

@@ -6,6 +6,13 @@ import { DEMO_ACCOUNTS } from "../../lib/mockData";
 const MAX_TENTATIVES = 3;
 const BLOCAGE_SECONDES = 10;
 
+const ROLE_LABELS: Record<string, string> = {
+  ADMIN:    "Administrateur",
+  RH:       "Ressources humaines",
+  MANAGER:  "Manager",
+  EMPLOYEE: "Employé",
+};
+
 type LoginProps = {
   setAuth: (token: string, user: any) => void;
 };
@@ -37,6 +44,30 @@ export const Login = ({ setAuth }: LoginProps) => {
     return () => { if (timerRef.current) clearInterval(timerRef.current); };
   }, [blocage]);
 
+  // Ouvre la session et redirige vers l'espace correspondant au rôle
+  const connecter = (mail: string, motDePasse: string) => {
+    const result = authService.login(mail, motDePasse);
+    setTentatives(0);
+    setAuth(result.access_token, result.employee);
+
+    if (result.employee.mustChangePassword) { navigate("/change-password"); return; }
+
+    if (result.employee.role?.nom === "ADMIN")        navigate("/admin");
+    else if (result.employee.role?.nom === "RH")      navigate("/rh");
+    else if (result.employee.role?.nom === "MANAGER") navigate("/manager");
+    else                                              navigate("/employee");
+  };
+
+  // Connexion en un clic avec un compte de démonstration
+  const connecterDemo = (acc: (typeof DEMO_ACCOUNTS)[number]) => {
+    setError("");
+    try {
+      connecter(acc.email, acc.password);
+    } catch {
+      setError("Ce compte de démonstration est introuvable. Cliquez sur « Réinitialiser » dans le bandeau.");
+    }
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (estBloque) return;
@@ -50,17 +81,7 @@ export const Login = ({ setAuth }: LoginProps) => {
 
     setIsLoading(true);
     try {
-      const result = authService.login(email, password);
-      setTentatives(0);
-      setAuth(result.access_token, result.employee);
-
-      if (result.employee.mustChangePassword) { navigate("/change-password"); return; }
-
-      if (result.employee.role?.nom === "ADMIN")        navigate("/admin");
-      else if (result.employee.role?.nom === "RH")      navigate("/rh");
-      else if (result.employee.role?.nom === "MANAGER") navigate("/manager");
-      else                                              navigate("/employee");
-
+      connecter(email, password);
     } catch {
       const nouvellesTentatives = tentatives + 1;
       setTentatives(nouvellesTentatives);
@@ -81,10 +102,10 @@ export const Login = ({ setAuth }: LoginProps) => {
 
   return (
     <div className="connexion-container min-h-screen bg-gray-50">
-      <div className="flex flex-col lg:flex-row lg:min-h-screen">
+      <div className="flex flex-col lg:flex-row">
 
         {/* Formulaire */}
-        <div className="form-section w-full lg:w-1/2 flex items-center justify-center p-6" style={{ minHeight: '100dvh' }}>
+        <div className="form-section w-full lg:w-1/2 flex items-center justify-center p-6" style={{ minHeight: 'calc(100dvh - var(--demo-banner-h))' }}>
           <div className="form-wrapper w-full max-w-112.5 bg-white rounded-xl shadow-lg p-4 border border-[#e9ecef]">
 
             <div className="text-center mb-4">
@@ -187,40 +208,29 @@ export const Login = ({ setAuth }: LoginProps) => {
               borderRadius: "0.625rem",
             }}>
               <p style={{ margin: "0 0 0.5rem", fontSize: "0.75rem", fontWeight: 600, color: "#4361ee", textTransform: "uppercase", letterSpacing: "0.04em" }}>
-                🎭 Comptes de démonstration
+                🎭 Connexion en un clic
               </p>
-              <div style={{ display: "flex", flexDirection: "column", gap: "0.25rem" }}>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {DEMO_ACCOUNTS.map((acc) => (
                   <button
                     key={acc.email}
                     type="button"
-                    onClick={() => { setEmail(acc.email); setPassword(acc.password); setError(""); }}
-                    style={{
-                      textAlign: "left", background: "transparent", border: "none",
-                      cursor: "pointer", padding: "0.25rem 0.375rem", borderRadius: "0.375rem",
-                      fontSize: "0.8125rem", color: "#374151",
-                      transition: "background 0.15s",
-                    }}
-                    onMouseEnter={(e) => (e.currentTarget.style.background = "#e0e7ff")}
-                    onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+                    onClick={() => connecterDemo(acc)}
+                    className="text-left rounded-lg border border-[#e0e7ff] bg-white hover:bg-[#e0e7ff] px-3 py-2 transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#4361ee]/30"
+                    title={`${acc.email} / ${acc.password}`}
                   >
-                    <span style={{ fontWeight: 600, color: "#4361ee", marginRight: "0.375rem" }}>{acc.role}</span>
-                    {acc.email}
-                    <span style={{ color: "#9ca3af", marginLeft: "0.25rem" }}>/ {acc.password}</span>
+                    <span className="block text-sm font-semibold text-[#4361ee]">{ROLE_LABELS[acc.role] ?? acc.role}</span>
+                    <span className="block text-xs text-gray-500 truncate">{acc.email}</span>
                   </button>
                 ))}
               </div>
+              <p className="mt-2 text-xs text-gray-500">
+                Ou saisissez un e-mail ci-dessus avec son mot de passe (ex. admin@yoursgrh.com / admin123).
+              </p>
             </div>
 
             <div className="mt-4 text-center footer-info text-sm text-[#6c757d]">
               <p>© 2025 YOURSGRH. Tous droits réservés.</p>
-              <div className="footer-links flex items-center justify-center gap-2 mt-2">
-                <a className="hover:underline">Confidentialité</a>
-                <span>•</span>
-                <a className="hover:underline">Conditions d'utilisation</a>
-                <span>•</span>
-                <a className="hover:underline">Aide</a>
-              </div>
             </div>
           </div>
         </div>
