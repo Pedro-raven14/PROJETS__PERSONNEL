@@ -39,8 +39,13 @@ function NavSection({
 }) {
   const location = useLocation();
 
+  // Les permissions peuvent arriver sous forme de noms ("VIEW_EMPLOYEES", format
+  // du backend) ou d'objets ({ nom: "VIEW_EMPLOYEES" }, format des données de démo).
+  const names = (permissions as unknown[]).map((p) =>
+    typeof p === 'string' ? p : (p as { nom?: string } | null)?.nom,
+  );
   const visible = items.filter(
-    (item) => item.permission === null || permissions.includes(item.permission),
+    (item) => item.permission === null || names.includes(item.permission),
   );
 
   if (visible.length === 0) return null;

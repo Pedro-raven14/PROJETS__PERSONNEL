@@ -1,7 +1,7 @@
 import {
   LayoutDashboard, Users, Building2, FileText, CalendarDays,
   Award, GraduationCap, Wallet, BarChart3, Brain,
-  Bell, Settings, ShieldCheck, UserCircle,
+  Bell, Settings, UserCircle,
 } from "lucide-react";
 import { SidebarBase, type NavGroup } from "./SidebarBase";
 
@@ -35,7 +35,6 @@ const groups: NavGroup[] = [
   {
     label: "Administration",
     items: [
-      { title: "Rôles & Permissions", url: "/admin/roles",         icon: ShieldCheck, permission: null },
       { title: "Notifications",       url: "/admin/notifications", icon: Bell,        permission: null },
       { title: "Paramètres",          url: "/admin/settings",      icon: Settings,    permission: null },
       { title: "Mon profil",          url: "/admin/profile",       icon: UserCircle,  permission: null },
