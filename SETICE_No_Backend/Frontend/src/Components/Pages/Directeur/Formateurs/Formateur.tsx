@@ -6,6 +6,11 @@ import { API_URL } from '../../../../config/api';
 import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
 import { useEmailService } from '../../../../hooks/useEmailService';
+import { toast } from 'react-hot-toast';
+
+// Message lisible à partir d'une erreur axios
+const apiErrorMessage = (error: unknown, fallback: string) =>
+  (axios.isAxiosError(error) && error.response?.data?.message) || fallback;
 
 type Formateur = {
   id: number;
@@ -52,8 +57,11 @@ const Formateur: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [formateurs, setFormateurs] = useState<Formateur[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [showForm, setShowForm] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
 
   // Hook pour l'envoi d'emails
   const { sendCredentials } = useEmailService();
@@ -86,18 +94,21 @@ const Formateur: React.FC = () => {
     }
   }, [searchParams, setSearchParams]);
 
-  // Fetch data on mount
+  const fetchFormateurs = async () => {
+    setLoading(true);
+    setLoadError(null);
+    try {
+      const response = await axios.get(`${API_URL}/formateur`);
+      setFormateurs(response.data);
+    } catch (error) {
+      setLoadError(apiErrorMessage(error, "Impossible de charger la liste des formateurs."));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Chargement initial
   useEffect(() => {
-    const fetchFormateurs = async () => {
-      try {
-        const response = await axios.get(`${API_URL}/formateur`);
-        setFormateurs(response.data);
-      } catch (error) {
-        console.error("Erreur lors de la récupération des formateurs:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
     fetchFormateurs();
   }, []);
 
@@ -130,15 +141,15 @@ const Formateur: React.FC = () => {
     setSelectedFormateurId(formateurId);
     setSelectedEspaceId(null);
     setLoadingEspaces(true);
-    
+    setShowAssignModal(true);
+
     try {
       // Récupérer la liste des espaces pédagogiques
       const response = await axios.get(`${API_URL}/espace-pedagogique`);
       setEspacesPedagogiques(response.data);
-      setShowAssignModal(true);
     } catch (error) {
-      console.error("Erreur lors de la récupération des espaces pédagogiques:", error);
-      showNotification("Erreur lors du chargement des espaces pédagogiques", "error");
+      setShowAssignModal(false);
+      showNotification(apiErrorMessage(error, "Erreur lors du chargement des espaces pédagogiques"), "error");
     } finally {
       setLoadingEspaces(false);
     }
@@ -160,65 +171,13 @@ const Formateur: React.FC = () => {
       showNotification("Formateur assigné avec succès !", "success");
       setShowAssignModal(false);
     } catch (error) {
-      console.error("Erreur lors de l'assignation du formateur:", error);
-      showNotification("Erreur lors de l'assignation du formateur", "error");
+      showNotification(apiErrorMessage(error, "Erreur lors de l'assignation du formateur"), "error");
     }
   };
 
   const showNotification = (message: string, type: 'success' | 'error') => {
-    const messageDiv = document.createElement('div');
-    messageDiv.textContent = message;
-    messageDiv.style.cssText = `
-      position: fixed;
-      top: 20px;
-      right: 20px;
-      background: ${type === 'success' ? '#22c55e' : '#ef4444'};
-      color: white;
-      padding: 12px 20px;
-      border-radius: 8px;
-      z-index: 2000;
-      font-weight: bold;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-      animation: slideIn 0.3s ease-out;
-    `;
-
-    const style = document.createElement('style');
-    style.textContent = `
-      @keyframes slideIn {
-        from {
-          transform: translateX(100%);
-          opacity: 0;
-        }
-        to {
-          transform: translateX(0);
-          opacity: 1;
-        }
-      }
-      @keyframes slideOut {
-        from {
-          transform: translateX(0);
-          opacity: 1;
-        }
-        to {
-          transform: translateX(100%);
-          opacity: 0;
-        }
-      }
-    `;
-    document.head.appendChild(style);
-    document.body.appendChild(messageDiv);
-
-    setTimeout(() => {
-      messageDiv.style.animation = 'slideOut 0.3s ease-out forwards';
-      setTimeout(() => {
-        if (messageDiv.parentNode) {
-          messageDiv.parentNode.removeChild(messageDiv);
-        }
-        if (style.parentNode) {
-          style.parentNode.removeChild(style);
-        }
-      }, 300);
-    }, 3000);
+    if (type === 'success') toast.success(message);
+    else toast.error(message);
   };
 
   // =======================
@@ -248,6 +207,7 @@ const Formateur: React.FC = () => {
   // =======================
   const handleCloseForm = () => {
     setShowForm(false);
+    setFormError(null);
     resetForm();
   };
 
@@ -255,47 +215,49 @@ const Formateur: React.FC = () => {
   // AJOUT FORMATEUR
   // =======================
   const handleAddFormateur = async () => {
-    if (!nom || !email) {
-      showNotification('Veuillez valider tous les champs !', 'error');
+    setFormError(null);
+    if (!nom.trim() || !prenom.trim() || !email.trim()) {
+      setFormError("Le nom, le prénom et l'email sont requis.");
       return;
     }
-    
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
+      setFormError("L'adresse email n'est pas valide.");
+      return;
+    }
+
     const data = {
-      nom,
-      prenom,
-      email,
-      telephone,
+      nom: nom.trim(),
+      prenom: prenom.trim(),
+      email: email.trim(),
+      telephone: telephone.trim(),
       specialite,
     };
 
+    setSaving(true);
     try {
       const response = await axios.post(`${API_URL}/formateur`, data);
-      
-      // Vérifier si des identifiants sont retournés
+
+      // Identifiants générés : envoi par e-mail (simulé en mode démo)
       if (response.data && response.data.user && response.data.generatedPassword) {
-        const credentials = {
+        await sendCredentials({
           email: response.data.user.email,
           password: response.data.generatedPassword,
           nom: response.data.user.nom,
           prenom: response.data.user.prenom
-        };
-        
-        // Envoyer l'email avec les identifiants
-        await sendCredentials(credentials);
+        });
       }
-      
-      // Refetch data
+
       const formateurResponse = await axios.get(`${API_URL}/formateur`);
       setFormateurs(formateurResponse.data);
       showNotification('Formateur ajouté avec succès !', 'success');
+      // Le formulaire ne se ferme qu'en cas de succès : la saisie est conservée sinon
+      resetForm();
+      setShowForm(false);
     } catch (error) {
-      console.error("Erreur lors de l'ajout du formateur:", error);
-      showNotification("Erreur lors de l'ajout du formateur", 'error');
+      setFormError(apiErrorMessage(error, "Erreur lors de l'ajout du formateur"));
+    } finally {
+      setSaving(false);
     }
-
-    // Reset formulaire et fermer
-    resetForm();
-    setShowForm(false);
   };
 
   // =======================
@@ -319,16 +281,17 @@ const Formateur: React.FC = () => {
 
     const handleDelete = async (e: React.MouseEvent) => {
       e.stopPropagation();
+      setOpenMenuId(null);
+      const nomComplet = `${formateur.utilisateur.prenom} ${formateur.utilisateur.nom}`;
+      if (!window.confirm(`Supprimer le formateur ${nomComplet} ?\n\nSes espaces pédagogiques seront conservés, sans formateur.`)) return;
       try {
         await axios.delete(`${API_URL}/formateur/${formateur.id}`);
         const response = await axios.get(`${API_URL}/formateur`);
         setFormateurs(response.data);
         showNotification('Formateur supprimé avec succès !', 'success');
       } catch (error) {
-        console.error("Erreur lors de la suppression:", error);
-        showNotification("Erreur lors de la suppression", 'error');
+        showNotification(apiErrorMessage(error, "Erreur lors de la suppression"), 'error');
       }
-      setOpenMenuId(null);
     };
 
     // Calculer la position du menu
@@ -544,16 +507,30 @@ const Formateur: React.FC = () => {
   // =======================
   if (loading) {
     return (
-      <div style={{ maxWidth: "1100px", margin: "40px auto", padding: "20px", textAlign: "center" }}>
-        <p>Chargement des formateurs...</p>
+      <div className="flex flex-col items-center justify-center py-20 text-gray-600" role="status">
+        <div className="animate-spin rounded-full h-10 w-10 border-4 border-blue-200 border-t-blue-600" />
+        <p className="mt-4">Chargement des formateurs...</p>
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div role="alert" className="max-w-xl mx-3 md:mx-auto my-10 p-6 text-center bg-red-50 border border-red-200 rounded-xl">
+        <p className="text-red-700 font-medium">{loadError}</p>
+        <button
+          onClick={fetchFormateurs}
+          className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
+        >
+          Réessayer
+        </button>
       </div>
     );
   }
 
   return (
-    <div style={{
-      maxWidth: "1100px", 
-      margin: "40px auto", 
+    <div className="mx-3 my-4 md:mx-auto md:my-10" style={{
+      maxWidth: "1100px",
       padding: "20px",
       border: "1px solid #e5e7eb",
       borderRadius: "10px",
@@ -563,12 +540,19 @@ const Formateur: React.FC = () => {
       <div
         style={{
           display: "flex",
+          flexWrap: "wrap",
+          gap: "12px",
           justifyContent: "space-between",
           alignItems: "center",
           marginBottom: "20px",
         }}
       >
-        <h2 className="font-bold text-2xl">Gestion des Formateurs</h2>
+        <div>
+          <h2 className="font-bold text-2xl">Gestion des Formateurs</h2>
+          <p className="text-sm text-gray-500 mt-1">
+            {formateurs.length} formateur{formateurs.length > 1 ? "s" : ""}
+          </p>
+        </div>
 
         {!showForm && (
           <button
@@ -639,6 +623,12 @@ const Formateur: React.FC = () => {
           <h3 className="font-bold text-xl mb-4" style={{ paddingRight: "40px" }}>
             Ajouter un formateur
           </h3>
+
+          {formError && (
+            <div role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+              {formError}
+            </div>
+          )}
 
           <div style={{ display: "flex", flexWrap: "wrap", gap: "10px", marginBottom: "15px" }}>
             <input
@@ -767,7 +757,9 @@ const Formateur: React.FC = () => {
             </button>
             <button
               onClick={handleAddFormateur}
+              disabled={saving}
               style={{
+                opacity: saving ? 0.6 : 1,
                 background: "#22c55e",
                 color: "#fff",
                 padding: "10px 20px",
@@ -784,7 +776,7 @@ const Formateur: React.FC = () => {
                 e.currentTarget.style.backgroundColor = "#22c55e";
               }}
             >
-              Enregistrer le formateur
+              {saving ? "Enregistrement..." : "Enregistrer le formateur"}
             </button>
           </div>
         </div>
@@ -851,7 +843,7 @@ const Formateur: React.FC = () => {
             </h3>
             
             {loadingEspaces ? (
-              <p>Chargement des espaces pédagogiques...</p>
+              <p role="status">Chargement des espaces pédagogiques...</p>
             ) : (
               <>
                 <div style={{ marginBottom: '20px' }}>
@@ -873,9 +865,17 @@ const Formateur: React.FC = () => {
                     {espacesPedagogiques.map((espace) => (
                       <option key={espace.id} value={espace.id}>
                         {espace.nom}
+                        {espace.formateur
+                          ? ` (actuellement : ${espace.formateur.utilisateur.prenom} ${espace.formateur.utilisateur.nom})`
+                          : " (sans formateur)"}
                       </option>
                     ))}
                   </select>
+                  {espacesPedagogiques.length === 0 && (
+                    <p style={{ marginTop: '8px', fontSize: '14px', color: '#6b7280' }}>
+                      Aucun espace pédagogique n'existe encore. Créez-en un depuis la page « Espaces pédagogiques ».
+                    </p>
+                  )}
                 </div>
                 
                 <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
@@ -923,6 +923,7 @@ const Formateur: React.FC = () => {
         data={filteredFormateurs}
         pagination
         highlightOnHover
+        responsive
         fixedHeader
         fixedHeaderScrollHeight="400px" 
         subHeader
@@ -932,16 +933,18 @@ const Formateur: React.FC = () => {
             value={search}
             className="border border-gray-300"
             onChange={(e) => setSearch(e.target.value)}
+            aria-label="Rechercher des formateurs"
             style={{ 
               padding: "10px 12px", 
-              width: "250px", 
+              width: "100%",
+              maxWidth: "300px",
               borderRadius: "6px",
               border: "1px solid #d1d5db"
             }}
           />
         }
         noDataComponent={<p style={{ textAlign: "center", padding: "20px", color: "#666" }}>
-          {search ? "Aucun formateur ne correspond à votre recherche" : "Aucun formateur trouvé"}
+          {search ? "Aucun formateur ne correspond à votre recherche" : "Aucun formateur pour le moment. Cliquez sur « Créer un formateur » pour en ajouter un."}
         </p>}
       />
     </div>

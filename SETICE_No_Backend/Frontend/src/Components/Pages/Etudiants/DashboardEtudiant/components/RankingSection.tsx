@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import DataTable, { type TableColumn } from 'react-data-table-component';
 import { Users, ChevronUp, ChevronDown, Minus, Target as TargetIcon } from 'lucide-react';
+import axios from 'axios';
 import { API_URL } from '../../../../../config/api';
 
 interface RankingProps {
@@ -86,24 +87,35 @@ const ToggleButton: React.FC<{
 };
 
 const RankingSection: React.FC<RankingProps> = ({ rankingType, onRankingTypeChange }) => {
-  // ==================== DONNÉES MOCKÉES (À REMPLACER PAR API) ====================
   const [individualData, setIndividualData] = useState<Student[]>([]);
   const [teamData, setTeamData] = useState<Team[]>([]);
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    setLoading(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
-    fetch(`${API_URL}/ranking/${rankingType}?espaceId=1`)
-      .then(res => res.json())
-      .then(data => {
-        if (rankingType === 'individual') {
-          setIndividualData(data);
-        } else {
-          setTeamData(data);
-        }
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setLoadError(null);
+
+    // espaceId=1 : espace de référence du tableau de bord (comme dans la version avec backend)
+    axios
+      .get(`${API_URL}/ranking/${rankingType}`, { params: { espaceId: 1 } })
+      .then(({ data }) => {
+        if (cancelled) return;
+        if (rankingType === 'individual') setIndividualData(Array.isArray(data) ? data : []);
+        else setTeamData(Array.isArray(data) ? data : []);
       })
-      .finally(() => setLoading(false));
+      .catch(() => {
+        if (!cancelled) setLoadError("Impossible de charger le classement.");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [rankingType]);
 
 
@@ -117,33 +129,24 @@ const RankingSection: React.FC<RankingProps> = ({ rankingType, onRankingTypeChan
     ? teamData.find(t => t.isCurrent)
     : undefined;
 
-  if (rankingType === 'individual' && !currentStudent && !loading) {
+  // États vides / chargement / erreur : le sélecteur reste visible pour changer de vue
+  const current = rankingType === 'individual' ? currentStudent : currentTeam;
+  if (loading || loadError || !current) {
+    const message = loading
+      ? "Chargement du classement..."
+      : loadError
+        ? loadError
+        : rankingType === 'individual'
+          ? "Aucun classement individuel disponible : vous n'êtes inscrit dans aucune promotion de cet espace."
+          : "Aucun classement d'équipe disponible : vous ne faites partie d'aucune équipe.";
     return (
-      <div className="p-6 text-center text-gray-500">
-        Aucun classement individuel disponible
-      </div>
-    );
-  }
-
-  if (rankingType === 'team' && !currentTeam && !loading) {
-    return (
-      <div className="p-6 text-center text-gray-500">
-        Aucun classement d’équipe disponible
-      </div>
-    );
-  }
-  if (rankingType === 'individual' && !currentStudent) {
-    return (
-      <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm text-center text-gray-500">
-        Chargement du classement...
-      </div>
-    );
-  }
-
-  if (rankingType === 'team' && !currentTeam) {
-    return (
-      <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm text-center text-gray-500">
-        Chargement du classement...
+      <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+        <div className="flex justify-end mb-4">
+          <ToggleButton active={rankingType} onChange={onRankingTypeChange} />
+        </div>
+        <p role={loadError ? "alert" : "status"} className={`text-center ${loadError ? "text-red-600" : "text-gray-500"}`}>
+          {message}
+        </p>
       </div>
     );
   }

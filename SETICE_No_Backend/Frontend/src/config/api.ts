@@ -1,3 +1,5 @@
 // Configuration de l'API
-export const API_URL: string = import.meta.env.VITE_API_URL;
-// export const API_URL: string = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+// Version démo : aucun backend. Les appels axios vers `${API_URL}/...` sont
+// interceptés par la fausse API (src/demo/mockApi.ts) et servis depuis le
+// localStorage. Ce préfixe n'est jamais réellement contacté.
+export const API_URL: string = "/api";

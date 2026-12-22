@@ -60,8 +60,9 @@ const ChangePassword = () => {
             setTimeout(() => {
                 navigate("/"); // 🔥 container décide
             }, 1200);
-        } catch {
-            setError("Erreur lors de la mise à jour du mot de passe");
+        } catch (err) {
+            const message = axios.isAxiosError(err) ? err.response?.data?.message : null;
+            setError(message || "Erreur lors de la mise à jour du mot de passe");
         } finally {
             setLoading(false);
         }

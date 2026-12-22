@@ -5,9 +5,6 @@ import {
   Search, 
   Filter, 
   Eye, 
-  Ban, 
-  Edit, 
-  Trash2, 
   MoreVertical,
   Calendar,
   Clock,
@@ -21,17 +18,19 @@ import { FaPlus } from "react-icons/fa";
 import AjoutTravailModal from "./components/AjoutTravailModal";
 import { createPortal } from "react-dom";
 import { API_URL } from '../../../../config/api';
+import { jwtDecode } from "jwt-decode";
+import toast from "react-hot-toast";
+
+// Message lisible à partir d'une erreur axios
+const apiErrorMessage = (error: unknown, fallback: string) =>
+  (axios.isAxiosError(error) && error.response?.data?.message) || fallback;
 
 const getUserIdFromToken = () => {
   const token = localStorage.getItem("token");
   if (!token) return null;
-
   try {
-    const payloadBase64 = token.split(".")[1];
-    const payload = JSON.parse(atob(payloadBase64));
-    return payload.sub;
-  } catch (e) {
-    console.error("Token invalide", e);
+    return jwtDecode<{ sub?: number }>(token).sub ?? null;
+  } catch {
     return null;
   }
 };
@@ -70,14 +69,6 @@ const ActionMenuPortal = ({
         }}
       >
         <MenuItem icon={Eye} label="Voir les travaux" onClick={() => onAction("view")} />
-        <MenuItem icon={Edit} label="Modifier" onClick={() => onAction("edit")} />
-        <MenuItem icon={Ban} label="Désactiver" onClick={() => onAction("deactivate")} />
-        <MenuItem
-          icon={Trash2}
-          label="Supprimer"
-          danger
-          onClick={() => onAction("delete")}
-        />
       </div>
     </>,
     document.body
@@ -132,9 +123,6 @@ const formatTime = (dateString: string) => {
 const EspacePedagogique = () => {
   const [espaces, setEspaces] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
-  const [showTravailModal, setShowTravailModal] = useState(false);
-  const [selectedEspace, setSelectedEspace] = useState<any | null>(null);
-  const [travaux, setTravaux] = useState<any[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedRows, setSelectedRows] = useState([]);
   const [showViewModal, setShowViewModal] = useState(false);
@@ -145,8 +133,10 @@ const EspacePedagogique = () => {
 
   // Utiliser selectedTravail dans une fonction pour éviter l'erreur
   const handleViewTravail = (travail: any) => {
-    console.log('Viewing travail:', travail);
-    // Logique pour afficher les détails du travail
+    toast(`${travail.titre}\n\n${travail.description || "Pas de description."}`, {
+      duration: 6000,
+      style: { whiteSpace: "pre-line" },
+    });
   };
 
   const handleChange = ({ selectedRows }: { selectedRows: any }) => {
@@ -160,7 +150,7 @@ const EspacePedagogique = () => {
       const formateurId = getUserIdFromToken();
 
       if (!token || !formateurId) {
-        console.error("Token ou formateurId manquant");
+        toast.error("Session expirée, reconnectez-vous");
         return;
       }
 
@@ -175,8 +165,8 @@ const EspacePedagogique = () => {
 
       setEspaces(res.data);
     } catch (err) {
-      console.error("Erreur fetch espaces:", err);
       setEspaces([]);
+      toast.error(apiErrorMessage(err, "Impossible de charger vos espaces pédagogiques"));
     } finally {
       setLoading(false);
     }
@@ -194,8 +184,8 @@ const EspacePedagogique = () => {
       );
       setViewTravaux(res.data || []);
     } catch (err) {
-      console.error("Erreur fetch travaux:", err);
       setViewTravaux([]);
+      toast.error(apiErrorMessage(err, "Impossible de charger les travaux"));
     } finally {
       setLoadingTravaux(false);
     }
@@ -207,9 +197,19 @@ const EspacePedagogique = () => {
     await fetchTravauxByEspace(row.id);
   };
 
+  // Bouton « Créer un travail » : un travail appartient toujours à un espace
+  const handleCreateTravailClick = () => {
+    if (espaces.length === 0) {
+      toast.error("Aucun espace pédagogique ne vous est encore attribué.");
+    } else if (espaces.length === 1) {
+      handleViewEspace(espaces[0]);
+    } else {
+      toast("Choisissez d'abord un espace : menu ⋮ puis « Voir les travaux », et cliquez sur « Ajouter un travail ».", { duration: 6000 });
+    }
+  };
+
   const handleAddTravail = () => {
     if (viewEspace) {
-      setSelectedEspace(viewEspace);
       setShowAddTravailModal(true);
     }
   };
@@ -243,9 +243,10 @@ const EspacePedagogique = () => {
       // Rafraîchir la liste des travaux
       await fetchTravauxByEspace(viewEspace.id);
       setShowAddTravailModal(false);
+      toast.success("Travail créé avec succès");
       return res.data;
     } catch (err) {
-      console.error("Erreur création travail:", err);
+      toast.error(apiErrorMessage(err, "Erreur lors de la création du travail"));
       throw err;
     }
   };
@@ -280,9 +281,6 @@ const EspacePedagogique = () => {
         case "view":
           handleViewEspace(row);
           break;
-        case "edit": console.log("Edit", row.id); break;
-        case "deactivate": console.log("Deactivate", row.id); break;
-        case "delete": console.log("Delete", row.id); break;
       }
     };
 
@@ -477,15 +475,9 @@ const EspacePedagogique = () => {
             onClick={() => handleViewTravail(row)}
             className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
             title="Voir détails"
+            aria-label={`Voir le détail de ${row.titre}`}
           >
             <Eye size={16} />
-          </button>
-          <button
-            onClick={() => console.log("Modifier", row.id)}
-            className="p-1.5 text-gray-600 hover:bg-gray-50 rounded-lg transition-colors"
-            title="Modifier"
-          >
-            <Edit size={16} />
           </button>
         </div>
       ),
@@ -507,7 +499,7 @@ const EspacePedagogique = () => {
           </div>
           <button
             className="inline-flex items-center justify-center bg-blue-600 text-white px-4 py-2.5 rounded-lg hover:bg-blue-700 transition-colors shadow-sm font-medium"
-            onClick={() => setShowTravailModal(true)}
+            onClick={handleCreateTravailClick}
           >
             <FaPlus className="mr-2" />
             Créer un travail
@@ -546,9 +538,6 @@ const EspacePedagogique = () => {
               <span className="text-blue-700 font-medium">
                 {selectedRows.length} Espace(s) pédagogique(s) sélectionné(s)
               </span>
-              <button className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors">
-                <Trash2 size={18} />
-              </button>
             </div>
           )}
 
@@ -771,22 +760,11 @@ const EspacePedagogique = () => {
         />
       )}
 
-      {/* Original Travail Modal (keep for backward compatibility) */}
-      {showTravailModal && selectedEspace && (
-        <AjoutTravailModal
-          show={showTravailModal}
-          onClose={() => setShowTravailModal(false)}
-          espace={selectedEspace}
-          travaux={travaux}
-          setTravaux={setTravaux}
-        />
-      )}
-
       {/* Floating Action Button for mobile */}
       <button
         className="md:hidden fixed bottom-6 right-6 w-14 h-14 bg-blue-600 text-white rounded-full shadow-lg hover:bg-blue-700 transition-colors flex items-center justify-center z-50"
         aria-label="Ajouter un travail"
-        onClick={() => setShowTravailModal(true)}
+        onClick={handleCreateTravailClick}
       >
         <FaPlus size={20} />
       </button>

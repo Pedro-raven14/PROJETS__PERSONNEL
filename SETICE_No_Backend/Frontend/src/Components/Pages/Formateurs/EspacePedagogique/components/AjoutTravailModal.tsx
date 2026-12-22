@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { X, Calendar, Clock, Loader2 } from "lucide-react";
 import { API_URL } from '../../../../../config/api';
+import toast from "react-hot-toast";
+import axios from "axios";
 
 interface AjoutTravailModalProps {
   show: boolean;
@@ -85,38 +87,23 @@ const AjoutTravailModal: React.FC<AjoutTravailModalProps> = ({
         points: formData.points,
       };
 
-      console.log("Données envoyées au backend:", dataToSend);
-
       if (onSave) {
         // Nouvelle méthode avec onSave callback
         await onSave(dataToSend);
       } else {
-        // Ancienne méthode (backward compatibility)
-        const token = localStorage.getItem("token");
-        const res = await fetch(
-          `${API_URL}/espace-pedagogique/${espace.id}/travaux`,
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${token}`,
-            },
-            body: JSON.stringify(dataToSend),
-          }
-        );
-
-        if (res.ok) {
-          const newTravail = await res.json();
-          if (travaux && setTravaux) {
-            setTravaux([...travaux, newTravail]);
-          }
+        // Sans callback : création directe via l'API
+        const res = await axios.post(`${API_URL}/espace-pedagogique/${espace.id}/travaux`, dataToSend);
+        if (travaux && setTravaux) {
+          setTravaux([...travaux, res.data]);
         }
       }
 
       onClose();
-    } catch (error) {
-      console.error("Erreur création travail:", error);
-      alert("Erreur lors de la création du travail");
+    } catch {
+      // Avec onSave, le message d'erreur est affiché par la page parente ;
+      // la fenêtre reste ouverte pour corriger la saisie.
+      if (!onSave) toast.error("Erreur lors de la création du travail");
+      return;
     } finally {
       setLoading(false);
     }

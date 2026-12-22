@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useCallback } from "react";
 import DataTable, { type TableColumn } from "react-data-table-component";
 import { Eye, Edit, Trash2, Plus, MoreVertical } from "lucide-react";
 import axios from "axios";
-import { toast, Toaster } from "react-hot-toast";
+import { toast } from "react-hot-toast";
 import { useSearchParams } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { API_URL } from '../../../../config/api';
@@ -35,59 +35,45 @@ export interface PromotionFormData {
 // }
 
 
+// Message lisible à partir d'une erreur axios
+const apiErrorMessage = (error: unknown, fallback: string) =>
+  (axios.isAxiosError(error) && error.response?.data?.message) || fallback;
+
 const promotionApiService = {
   async getAllPromotions(): Promise<Promotion[]> {
-    try {
-      const response = await axios.get<Promotion[]>(`${API_URL}/promotion`);
-      return response.data;
-    } catch (error) {
-      console.error("Erreur lors de la récupération des promotions:", error);
-      toast.error("Erreur lors du chargement des promotions");
-      throw error;
-    }
+    const response = await axios.get<Promotion[]>(`${API_URL}/promotion`);
+    return response.data;
   },
 
   async createPromotion(promotionData: PromotionFormData): Promise<string> {
     try {
-      // Formatage des données pour correspondre à l'entité
-      const formattedData = {
+      const response = await axios.post<string>(`${API_URL}/promotion`, {
         ...promotionData,
         dateCreation: new Date().toISOString(),
-      };
-      
-      const response = await axios.post<string>(
-        `${API_URL}/promotion`,
-        formattedData
-      );
+      });
       return response.data;
     } catch (error) {
-      console.error("Erreur lors de la création de la promotion:", error);
-      toast.error("Erreur lors de la création de la promotion");
+      toast.error(apiErrorMessage(error, "Erreur lors de la création de la promotion"));
       throw error;
     }
   },
 
   async updatePromotion(id: number, promotionData: PromotionFormData): Promise<string> {
     try {
-      const response = await axios.put<string>(
-        `${API_URL}/promotion/${id}`,
-        promotionData
-      );
+      const response = await axios.put<string>(`${API_URL}/promotion/${id}`, promotionData);
       return response.data;
     } catch (error) {
-      console.error("Erreur lors de la mise à jour de la promotion:", error);
-      toast.error("Erreur lors de la mise à jour de la promotion");
+      toast.error(apiErrorMessage(error, "Erreur lors de la mise à jour de la promotion"));
       throw error;
     }
   },
 
   async deletePromotion(id: number): Promise<void> {
     try {
-      await axios.delete(`${API_URL}/promotion/${id}`);
-      toast.success("Promotion supprimée avec succès");
+      const response = await axios.delete(`${API_URL}/promotion/${id}`);
+      toast.success(response.data?.message || "Promotion supprimée avec succès");
     } catch (error) {
-      console.error("Erreur lors de la suppression de la promotion:", error);
-      toast.error("Erreur lors de la suppression de la promotion");
+      toast.error(apiErrorMessage(error, "Erreur lors de la suppression de la promotion"));
       throw error;
     }
   },
@@ -163,11 +149,10 @@ const ActionMenuPortal = ({
   const optimalPosition = getOptimalPosition();
 
   const handleDelete = async () => {
-    try {
-      await onDelete(row.id);
-    } finally {
-      onClose();
-    }
+    onClose();
+    const label = `${row.filiere}${row.options ? ` – ${row.options}` : ""} (${row.anneeAcademique})`;
+    if (!window.confirm(`Supprimer la promotion ${label} ?\n\nLes étudiants et espaces rattachés seront conservés, sans promotion.`)) return;
+    await onDelete(row.id);
   };
 
   return createPortal(
@@ -355,12 +340,18 @@ const PromotionModal: React.FC<PromotionModalProps> = ({
     options: "",
     statut: "Active",
   });
+  const [errors, setErrors] = useState<Partial<Record<keyof PromotionFormData, string>>>({});
 
   useEffect(() => {
+    setErrors({});
     if (promotion) {
       // Extraction des données nécessaires pour le formulaire
-      const { id, dateCreation, etudiants, equipes, espacesPedagogiques, ...rest } = promotion;
-      setForm(rest);
+      setForm({
+        anneeAcademique: promotion.anneeAcademique,
+        filiere: promotion.filiere,
+        options: promotion.options || "",
+        statut: promotion.statut || "Active",
+      });
     } else {
       // Réinitialiser le formulaire pour une nouvelle promotion
       setForm({
@@ -374,17 +365,36 @@ const PromotionModal: React.FC<PromotionModalProps> = ({
 
   if (!show) return null;
 
+  const validate = () => {
+    const next: Partial<Record<keyof PromotionFormData, string>> = {};
+    const annee = form.anneeAcademique.trim();
+    const match = /^(\d{4})-(\d{4})$/.exec(annee);
+    if (!annee) next.anneeAcademique = "L'année académique est requise";
+    else if (!match || Number(match[2]) !== Number(match[1]) + 1) {
+      next.anneeAcademique = "Format attendu : AAAA-AAAA, années consécutives (ex. 2025-2026)";
+    }
+    if (!form.filiere.trim()) next.filiere = "La filière est requise";
+    setErrors(next);
+    return Object.keys(next).length === 0;
+  };
+
   const handleSubmit = async () => {
+    if (!validate()) return;
     try {
-      await onSubmit(form);
+      await onSubmit({
+        ...form,
+        anneeAcademique: form.anneeAcademique.trim(),
+        filiere: form.filiere.trim(),
+        options: form.options.trim(),
+      });
     } catch (error) {
       // L'erreur est déjà gérée par le service
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center">
-      <div className="bg-white rounded-xl w-full max-w-lg p-6">
+    <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+      <div role="dialog" aria-modal="true" className="bg-white rounded-xl w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto">
         <h2 className="text-xl font-bold mb-4">
           {promotion ? "Modifier" : "Ajouter"} une promotion
         </h2>
@@ -396,11 +406,12 @@ const PromotionModal: React.FC<PromotionModalProps> = ({
             </label>
             <input
               placeholder="Ex: 2025-2026"
-              className="w-full px-3 py-2 border rounded-md"
+              className={`w-full px-3 py-2 border rounded-md ${errors.anneeAcademique ? "border-red-500" : ""}`}
               value={form.anneeAcademique}
               onChange={(e) => setForm({ ...form, anneeAcademique: e.target.value })}
               required
             />
+            {errors.anneeAcademique && <p className="mt-1 text-sm text-red-600">{errors.anneeAcademique}</p>}
           </div>
 
           <div>
@@ -409,11 +420,12 @@ const PromotionModal: React.FC<PromotionModalProps> = ({
             </label>
             <input
               placeholder="Ex: Informatique"
-              className="w-full px-3 py-2 border rounded-md"
+              className={`w-full px-3 py-2 border rounded-md ${errors.filiere ? "border-red-500" : ""}`}
               value={form.filiere}
               onChange={(e) => setForm({ ...form, filiere: e.target.value })}
               required
             />
+            {errors.filiere && <p className="mt-1 text-sm text-red-600">{errors.filiere}</p>}
           </div>
 
           <div>
@@ -469,6 +481,7 @@ const Promotion = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [promotions, setPromotions] = useState<Promotion[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [showModal, setShowModal] = useState(false);
   const [selectedPromotion, setSelectedPromotion] = useState<Promotion | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -504,11 +517,12 @@ const Promotion = () => {
   // Charger les promotions au montage du composant
   const loadPromotions = useCallback(async () => {
     setIsLoading(true);
+    setLoadError(null);
     try {
       const data = await promotionApiService.getAllPromotions();
       setPromotions(data);
     } catch (error) {
-      // L'erreur est déjà gérée par le service
+      setLoadError(apiErrorMessage(error, "Impossible de charger les promotions."));
     } finally {
       setIsLoading(false);
     }
@@ -554,8 +568,8 @@ const Promotion = () => {
   const handleView = (id: number) => {
     const promotion = promotions.find(p => p.id === id);
     if (promotion) {
-      toast.success(`Promotion ${promotion.anneeAcademique} - ${promotion.filiere}`);
-      // Ici, vous pouvez naviguer vers une page de détails ou ouvrir un modal détaillé
+      const nb = promotion.etudiants?.length ?? 0;
+      toast(`${promotion.filiere}${promotion.options ? ` – ${promotion.options}` : ""} (${promotion.anneeAcademique}) : ${nb} étudiant${nb > 1 ? "s" : ""}`);
     }
   };
 
@@ -623,17 +637,18 @@ const Promotion = () => {
         width: "100px"
       },
     ],
-    []
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [promotions, globalMenuClose]
   );
 
   return (
-    <div className="p-6">
-      <Toaster position="top-right" />
-      
-      <div className="flex justify-between items-center mb-6">
+    <div className="p-4 md:p-6">
+      <div className="flex flex-wrap justify-between items-center gap-3 mb-6">
         <div>
           <h1 className="text-2xl font-bold text-gray-800">Gestion des promotions</h1>
-          {/*<p className="text-gray-600">Total: {promotions.length} promotion(s)</p>*/}
+          {!isLoading && !loadError && (
+            <p className="text-gray-600 text-sm mt-1">{promotions.length} promotion{promotions.length > 1 ? "s" : ""}</p>
+          )}
         </div>
         <button
           onClick={() => {
@@ -653,11 +668,21 @@ const Promotion = () => {
             <p className="mt-4 text-gray-600">Chargement des promotions...</p>
           </div>
         </div>
+      ) : loadError ? (
+        <div role="alert" className="text-center py-12 bg-red-50 border border-red-200 rounded-lg">
+          <p className="text-red-700 font-medium">{loadError}</p>
+          <button
+            onClick={loadPromotions}
+            className="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
+          >
+            Réessayer
+          </button>
+        </div>
       ) : promotions.length === 0 ? (
         <div className="text-center py-12 bg-gray-50 rounded-lg">
-          <p className="text-gray-500">Aucune promotion trouvée</p>
+          <p className="text-gray-500">Aucune promotion pour le moment</p>
           <button
-            onClick={() => setShowModal(true)}
+            onClick={() => { setSelectedPromotion(null); setShowModal(true); }}
             className="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
           >
             <Plus size={18} /> Créer une promotion

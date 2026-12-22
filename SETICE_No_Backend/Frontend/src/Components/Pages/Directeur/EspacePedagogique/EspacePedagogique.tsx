@@ -5,8 +5,6 @@ import {
   Search,
   Filter,
   Eye,
-  Ban,
-  Edit,
   Trash2,
   MoreVertical,
   User,
@@ -19,6 +17,10 @@ import { createPortal } from "react-dom";
 import { API_URL } from '../../../../config/api';
 import { useEmailService } from '../../../../hooks/useEmailService';
 import toast from 'react-hot-toast';
+
+// Message lisible à partir d'une erreur axios
+const apiErrorMessage = (error: unknown, fallback: string) =>
+  (axios.isAxiosError(error) && error.response?.data?.message) || fallback;
 
 const ActionMenuPortal = ({
   position,
@@ -89,8 +91,6 @@ const ActionMenuPortal = ({
         }}
       >
         <MenuItem icon={Eye} label="Voir" onClick={() => onAction("view")} />
-        <MenuItem icon={Edit} label="Modifier" onClick={() => onAction("edit")} />
-        <MenuItem icon={Ban} label="Désactiver" onClick={() => onAction("deactivate")} />
         <MenuItem
           icon={Trash2}
           label="Supprimer"
@@ -150,8 +150,8 @@ const EspacePedagogique = () => {
       if (!Array.isArray(data)) data = [];
       setEspaces(data);
     } catch (err) {
-      console.error("Erreur fetch espaces:", err);
       setEspaces([]);
+      toast.error(apiErrorMessage(err, "Impossible de charger les espaces pédagogiques"));
     } finally {
       setLoading(false);
     }
@@ -256,14 +256,6 @@ const EspacePedagogique = () => {
           }
           break;
 
-        case "edit":
-          console.log("Edit", row.id);
-          break;
-
-        case "deactivate":
-          console.log("Deactivate", row.id);
-          break;
-
         case "delete":
           if (window.confirm(`Êtes-vous sûr de vouloir supprimer l'espace "${row.nom}" ?\n\nCette action supprimera également tous les travaux et soumissions associés.`)) {
             try {
@@ -272,8 +264,7 @@ const EspacePedagogique = () => {
               // Recharger la liste des espaces
               fetchEspaces();
             } catch (error) {
-              console.error('Erreur lors de la suppression:', error);
-              toast.error('Erreur lors de la suppression de l\'espace pédagogique');
+              toast.error(apiErrorMessage(error, "Erreur lors de la suppression de l'espace pédagogique"));
             }
           }
           break;
@@ -418,8 +409,7 @@ const EspacePedagogique = () => {
       form.reset();
       toast.success('Étudiant ajouté avec succès');
     } catch (err) {
-      console.error('Erreur ajout etudiant', err);
-      toast.error('Erreur lors de l\'ajout de l\'étudiant');
+      toast.error(apiErrorMessage(err, "Erreur lors de l'ajout de l'étudiant"));
     } finally {
       setAddingStudent(false);
     }
@@ -582,10 +572,12 @@ const EspacePedagogique = () => {
                     <div className="text-gray-400 text-3xl">📚</div>
                   </div>
                   <h3 className="text-xl font-semibold text-gray-700 mb-2">
-                    Aucun Espace Pédagogique
+                    {searchTerm ? "Aucun résultat" : "Aucun espace pédagogique"}
                   </h3>
                   <p className="text-gray-500 mb-6">
-                    Commencez par créer votre premier espace pédagogique
+                    {searchTerm
+                      ? `Aucun espace ne correspond à « ${searchTerm} ».`
+                      : "Commencez par créer votre premier espace pédagogique"}
                   </p>
                   <button
                     className="inline-flex items-center justify-center bg-blue-600 text-white px-5 py-2.5 rounded-lg hover:bg-blue-700 transition-colors font-medium"
@@ -759,6 +751,7 @@ const EspacePedagogique = () => {
                         </label>
                         <input
                           name="centre"
+                          required
                           type="text"
                           className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
                           placeholder="Centre"
@@ -770,6 +763,7 @@ const EspacePedagogique = () => {
                         </label>
                         <input
                           name="niveau"
+                          required
                           type="text"
                           className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
                           placeholder="Niveau"

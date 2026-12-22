@@ -18,9 +18,9 @@ const Etudiant = ({ clearToken}: EtudiantProps) => {
   const { isMobile, sidebarOpen, toggleSidebar, closeSidebar } = useResponsive();
 
   return (
-    <div className="h-screen flex bg-white">
+    <div className="app-screen flex bg-white">
       {/* Sidebar - responsive */}
-      <div className={`${isMobile ? '' : 'shrink-0'} ${isMobile ? 'w-0' : 'w-64'} h-screen`}>
+      <div className={`${isMobile ? '' : 'shrink-0'} ${isMobile ? 'w-0' : 'w-64'} app-screen`}>
         <SidebarEtudiant 
           isOpen={isMobile ? sidebarOpen : true} 
           onClose={closeSidebar} 

@@ -15,9 +15,9 @@ const Formateur = ({ clearToken}: FormateurProps) => {
   const { isMobile, sidebarOpen, toggleSidebar, closeSidebar } = useResponsive();
   
   return (
-    <div className="h-screen flex bg-white">
+    <div className="app-screen flex bg-white">
       {/* Sidebar - responsive */}
-      <div className={`${isMobile ? '' : 'shrink-0'} ${isMobile ? 'w-0' : 'w-64'} h-screen`}>
+      <div className={`${isMobile ? '' : 'shrink-0'} ${isMobile ? 'w-0' : 'w-64'} app-screen`}>
         <SidebarFormateur 
           isOpen={isMobile ? sidebarOpen : true} 
           onClose={closeSidebar} 

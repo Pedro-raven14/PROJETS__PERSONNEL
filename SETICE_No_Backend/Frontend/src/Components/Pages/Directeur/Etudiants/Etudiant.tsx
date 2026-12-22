@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import DataTable, { type TableColumn } from "react-data-table-component";
 import { Trash2, Plus, Search, User, Mail, Calendar, BookOpen, GraduationCap, X, Check, Clock } from "lucide-react";
-import { toast, Toaster } from "react-hot-toast";
+import { toast } from "react-hot-toast";
 import axios from "axios";
 import { API_URL } from '../../../../config/api';
 import { useSearchParams } from 'react-router-dom';
@@ -61,36 +61,23 @@ interface FiltreEtudiant {
 const centres = ["Calavi", "Gbegamey", "Akpakpa", "Porto-novo", "Agla"];
 const niveaux = ["1", "2", "3", "M1", "M2"];
 
-// Service API réel pour les étudiants
+// Message lisible à partir d'une erreur axios
+const apiErrorMessage = (error: unknown, fallback: string) =>
+  (axios.isAxiosError(error) && error.response?.data?.message) || fallback;
+
+// Service API des étudiants (servi par la fausse API en mode démo)
 const etudiantApiService = {
   async getAllEtudiants(): Promise<Etudiant[]> {
-    try {
-      console.log('Fetching students from:', `${API_URL}/etudiant`);
-      const response = await axios.get<Etudiant[]>(`${API_URL}/etudiant`);
-      console.log('Raw API response:', response.data);
-      return response.data;
-    } catch (error) {
-      console.error("Erreur lors de la récupération des étudiants:", error);
-      if (axios.isAxiosError(error)) {
-        console.error("Status:", error.response?.status);
-        console.error("Data:", error.response?.data);
-      }
-      toast.error("Erreur lors du chargement des étudiants");
-      throw error;
-    }
+    const response = await axios.get<Etudiant[]>(`${API_URL}/etudiant`);
+    return response.data;
   },
 
   async createEtudiant(etudiantData: EtudiantFormData): Promise<{ message: string; credentials?: { email: string; password: string; nom: string; prenom: string } }> {
     try {
-      console.log('Sending student data:', etudiantData);
-      console.log('API URL:', `${API_URL}/etudiant`);
-      
       const response = await axios.post(`${API_URL}/etudiant`, etudiantData);
-      console.log('Student creation response:', response.data);
-      
-      // Le backend devrait retourner les identifiants
+      // L'API renvoie les identifiants générés pour l'envoi par e-mail
       const { user, generatedPassword } = response.data;
-      
+
       if (user && generatedPassword) {
         return {
           message: "Étudiant créé avec succès",
@@ -102,38 +89,24 @@ const etudiantApiService = {
           }
         };
       }
-      
+
       return { message: "Étudiant créé avec succès" };
     } catch (error) {
-      console.error("Erreur lors de la création de l'étudiant:", error);
-      
-      if (axios.isAxiosError(error)) {
-        console.error("Status:", error.response?.status);
-        console.error("Error data:", error.response?.data);
-        
-        // Messages d'erreur plus spécifiques
-        if (error.response?.status === 409) {
-          toast.error("Cet email ou matricule est déjà utilisé");
-        } else if (error.response?.status === 400) {
-          toast.error("Données invalides. Vérifiez les champs requis.");
-        } else {
-          toast.error(`Erreur ${error.response?.status}: ${error.response?.data?.message || 'Erreur lors de la création'}`);
-        }
+      if (axios.isAxiosError(error) && error.response?.status === 400) {
+        toast.error(apiErrorMessage(error, "Données invalides. Vérifiez les champs requis."));
       } else {
-        toast.error("Erreur lors de la création de l'étudiant");
+        toast.error(apiErrorMessage(error, "Erreur lors de la création de l'étudiant"));
       }
-      
       throw error;
     }
   },
 
   async deleteEtudiant(id: number): Promise<void> {
     try {
-      await axios.delete(`${API_URL}/etudiant/${id}`);
-      toast.success("Étudiant supprimé avec succès");
+      const response = await axios.delete(`${API_URL}/etudiant/${id}`);
+      toast.success(response.data?.message || "Étudiant supprimé avec succès");
     } catch (error) {
-      console.error("Erreur lors de la suppression de l'étudiant:", error);
-      toast.error("Erreur lors de la suppression de l'étudiant");
+      toast.error(apiErrorMessage(error, "Erreur lors de la suppression de l'étudiant"));
       throw error;
     }
   }
@@ -496,6 +469,7 @@ const Etudiant = () => {
   const [etudiants, setEtudiants] = useState<Etudiant[]>([]);
   const [filteredEtudiants, setFilteredEtudiants] = useState<Etudiant[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [selectedRows, setSelectedRows] = useState<Etudiant[]>([]);
   const [toggleCleared, setToggleCleared] = useState(false);
   const [showModal, setShowModal] = useState(false);
@@ -533,32 +507,26 @@ const Etudiant = () => {
 
   const loadEtudiants = useCallback(async () => {
     setIsLoading(true);
+    setLoadError(null);
     try {
       const etudiantsData = await etudiantApiService.getAllEtudiants();
-      
-      // Debug: Log the API response
-      console.log('API Response:', etudiantsData);
-      console.log('Number of students:', etudiantsData.length);
-      if (etudiantsData.length > 0) {
-        console.log('First student structure:', etudiantsData[0]);
-      }
-      
+
       setEtudiants(etudiantsData);
       setFilteredEtudiants(etudiantsData);
-      
+
       // Calculer les statistiques
       const total = etudiantsData.length;
       const actifs = etudiantsData.filter(e => e.utilisateur.actif).length;
       const inactifs = etudiantsData.filter(e => !e.utilisateur.actif).length;
-      
+
       const parCentre: Record<string, number> = {};
       const parNiveau: Record<string, number> = {};
-      
+
       etudiantsData.forEach(etudiant => {
         parCentre[etudiant.centre] = (parCentre[etudiant.centre] || 0) + 1;
         parNiveau[etudiant.niveau] = (parNiveau[etudiant.niveau] || 0) + 1;
       });
-      
+
       setStats({
         total,
         actifs,
@@ -566,12 +534,8 @@ const Etudiant = () => {
         parCentre,
         parNiveau,
       });
-      
-      toast.success(`${total} étudiants chargés avec succès`);
     } catch (error) {
-      console.error("Erreur lors du chargement:", error);
-      toast.error("Erreur lors du chargement des étudiants");
-      // En cas d'erreur, initialiser avec des données vides
+      setLoadError(apiErrorMessage(error, "Impossible de charger la liste des étudiants."));
       setEtudiants([]);
       setFilteredEtudiants([]);
       setStats({
@@ -625,38 +589,32 @@ const Etudiant = () => {
   const handleSubmit = async (data: EtudiantFormData) => {
     setIsSubmitting(true);
     try {
-      if (selectedEtudiant) {
-        // Pour la mise à jour, vous devrez implémenter l'endpoint PUT
-        toast.error("Mise à jour non implémentée côté backend");
-      } else {
-        const result = await etudiantApiService.createEtudiant(data);
-        toast.success(result.message);
-        
-        // Si des identifiants sont retournés, envoyer l'email
-        if (result.credentials) {
-          console.log('Envoi des identifiants par email...');
-          await sendCredentials(result.credentials);
-        }
+      const result = await etudiantApiService.createEtudiant(data);
+      toast.success(result.message);
+
+      // Identifiants générés : envoi par e-mail (simulé en mode démo)
+      if (result.credentials) {
+        await sendCredentials(result.credentials);
       }
-      
+
       await loadEtudiants();
       setShowModal(false);
       setSelectedEtudiant(null);
-    } catch (error) {
-      console.error("Erreur:", error);
-      toast.error("Une erreur est survenue");
+    } catch {
+      // Le message d'erreur est déjà affiché par le service : le formulaire reste ouvert
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const handleDelete = async (id: number) => {
+  const handleDelete = async (row: Etudiant) => {
+    const nom = `${row.utilisateur.prenom} ${row.utilisateur.nom}`;
+    if (!window.confirm(`Supprimer l'étudiant ${nom} ?\n\nSon compte et ses soumissions seront supprimés.`)) return;
     try {
-      await etudiantApiService.deleteEtudiant(id);
+      await etudiantApiService.deleteEtudiant(row.id);
       await loadEtudiants();
-    } catch (error) {
-      console.error("Erreur:", error);
-      toast.error("Erreur lors de la suppression");
+    } catch {
+      // Message déjà affiché par le service
     }
   };
 
@@ -765,8 +723,10 @@ const Etudiant = () => {
         cell: (row) => (
           <div className="relative">
             <button
-              onClick={() => handleDelete(row.id)}
+              onClick={() => handleDelete(row)}
               className="p-2 rounded-lg hover:bg-gray-100 transition-colors text-red-600"
+              aria-label={`Supprimer ${row.utilisateur.prenom} ${row.utilisateur.nom}`}
+              title="Supprimer"
             >
               <Trash2 size={16} />
             </button>
@@ -782,28 +742,6 @@ const Etudiant = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 p-4 md:p-6">
-      <Toaster 
-        position="top-right" 
-        toastOptions={{
-          duration: 3000,
-          style: {
-            background: '#363636',
-            color: '#fff',
-          },
-          success: {
-            iconTheme: {
-              primary: '#10B981',
-              secondary: '#fff',
-            },
-          },
-          error: {
-            iconTheme: {
-              primary: '#EF4444',
-              secondary: '#fff',
-            },
-          },
-        }}
-      />
       
       {/* En-tête avec statistiques */}
       <div className="mb-8">
@@ -1011,6 +949,17 @@ const Etudiant = () => {
             <p className="mt-6 text-lg text-gray-600">Chargement des étudiants...</p>
             <p className="text-sm text-gray-400 mt-2">Veuillez patienter quelques instants</p>
           </div>
+        ) : loadError ? (
+          <div role="alert" className="flex flex-col items-center justify-center py-16 px-4 text-center">
+            <h3 className="text-lg font-semibold text-red-700 mb-2">Le chargement a échoué</h3>
+            <p className="text-gray-600 max-w-md mb-6">{loadError}</p>
+            <button
+              onClick={loadEtudiants}
+              className="px-5 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium"
+            >
+              Réessayer
+            </button>
+          </div>
         ) : filteredEtudiants.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
             <div className="bg-gradient-to-r from-gray-100 to-gray-50 rounded-2xl p-8 mb-6">
@@ -1027,7 +976,7 @@ const Etudiant = () => {
             </p>
             {etudiants.length === 0 ? (
               <button
-                onClick={() => setShowModal(true)}
+                onClick={() => { setSelectedEtudiant(null); setShowModal(true); }}
                 className="px-5 py-2.5 bg-gradient-to-r from-blue-600 to-blue-500 text-white rounded-lg hover:from-blue-700 hover:to-blue-600 transition-all font-medium flex items-center gap-2"
               >
                 <Plus size={20} />

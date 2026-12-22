@@ -86,3 +86,21 @@ button:focus-visible {
     background-color: #f9f9f9;
   }
 } */
+
+/* ── Mode démo ─────────────────────────────────────────────────────────────
+   Le bandeau « Mode démo » occupe le haut de l'écran : les layouts
+   (Directeur / Formateur / Étudiant) prennent la hauteur restante. */
+:root {
+  --demo-banner-h: 2.25rem;
+}
+
+.demo-banner {
+  height: var(--demo-banner-h);
+  position: relative;
+  z-index: 60;
+}
+
+.app-screen {
+  height: calc(100vh - var(--demo-banner-h));
+  height: calc(100dvh - var(--demo-banner-h));
+}

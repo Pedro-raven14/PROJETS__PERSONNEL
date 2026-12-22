@@ -1,5 +1,4 @@
-import { useEffect, useState } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { jwtDecode } from "jwt-decode";
 import Login from "./Pages/Connexion/Login";
 import Directeur from "./Pages/Directeur/Directeur";
@@ -9,12 +8,17 @@ import ChangePassword from "./Pages/Connexion/ChangePassword";
 
 const getToken = (): string | null => localStorage.getItem("token");
 const setToken = (t: string) => localStorage.setItem("token", t);
-const clearToken = () => localStorage.removeItem("token");
-const getUser = () => {
+const clearToken = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+};
+type SessionUser = { sub: number; email: string; role: string; mustChangePassword?: boolean };
+
+const getUser = (): SessionUser | null => {
     try {
         const token = getToken();
         if (!token) return null;
-        return jwtDecode(token as string); // { sub, name   , role }
+        return jwtDecode<SessionUser>(token);
     } catch {
         return null;
     }
@@ -26,7 +30,7 @@ type PrivateRouteProps = {
 };
 
 const PrivateRoute = ({ children, role }: PrivateRouteProps) => {
-    const user: any = getUser();
+    const user = getUser();
 
     if (!user) return <Navigate to="/login" replace />;
 
@@ -42,26 +46,10 @@ const PrivateRoute = ({ children, role }: PrivateRouteProps) => {
 };
 
 const Container = () => {
-    const [user, setUser] = useState<any>(() => {
-        const token = localStorage.getItem("token");
-        if (!token) return null;
-        try {
-            return jwtDecode(token as string);
-        } catch {
-            return null;
-        }
-    });
-
-    useEffect(() => {
-        const token = localStorage.getItem("token");
-        if (token) {
-            try {
-                setUser(jwtDecode(token as string));
-            } catch {
-                setUser(null);
-            }
-        }
-    }, []);
+    // Relu à chaque navigation : après une connexion ou une déconnexion,
+    // l'utilisateur affiché et les redirections suivent le jeton courant.
+    useLocation();
+    const user = getUser();
 
     return (
         <Routes>
@@ -78,7 +66,6 @@ const Container = () => {
                 path="/"
                 element={
                     user ? (
-                        // @ts-ignore
                         (user.role === "directeur") ? (
                             <Navigate to="/directeur" />
                         ) : (user.role === "formateur") ? (

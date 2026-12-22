@@ -2,9 +2,15 @@ import { type FormEvent, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { jwtDecode } from "jwt-decode";
-import { FcGoogle } from 'react-icons/fc';
-import { FaGithub } from 'react-icons/fa';
+import { GraduationCap, Presentation, ShieldCheck } from "lucide-react";
 import { API_URL } from '../../../config/api';
+import { DEMO_ACCOUNTS, type Role } from '../../../demo/seed';
+
+const ROLE_ICONS: Record<Role, typeof ShieldCheck> = {
+    directeur: ShieldCheck,
+    formateur: Presentation,
+    etudiant: GraduationCap,
+};
 
 type LoginProps = {
     setToken: (t: string) => void;
@@ -18,54 +24,47 @@ const Login = ({ setToken }: LoginProps) => {
     const [isLoading, setIsLoading] = useState(false);
     const navigate = useNavigate();
 
-    const handleSubmit = async (e: FormEvent) => {
-        e.preventDefault();
+    const login = async (loginEmail: string, loginPassword: string) => {
         setError("");
-
-        if (!email || !password) {
-            setError("Veuillez remplir tous les champs");
-            return;
-        }
-
         setIsLoading(true);
         try {
             const res = await axios.post(`${API_URL}/auth/login`, {
-                email,
-                password,
+                email: loginEmail,
+                password: loginPassword,
             });
             const token = res.data.access_token;
             setToken(token);
-            // Persist the user object returned by the backend so the UI can show names
+            // Conserve l'utilisateur renvoyé par l'API pour afficher son nom
             try {
                 if (res.data.user) localStorage.setItem('user', JSON.stringify(res.data.user));
-            } catch (e) { }
+            } catch { /* stockage indisponible : le nom sera lu depuis le jeton */ }
 
             const user: any = jwtDecode(token);
-            // Conserver la logique frontend: routes par rôle
-            if (user.role === "directeur") navigate("/directeur");
+            if (user.mustChangePassword) navigate("/change-password");
+            else if (user.role === "directeur") navigate("/directeur");
             else if (user.role === "formateur") navigate("/formateur");
             else navigate("/etudiant");
         } catch (err) {
-            setError("Identifiants ou mot de passe invalide");
+            const message = axios.isAxiosError(err) ? err.response?.data?.message : null;
+            setError(message || "Identifiants ou mot de passe invalide");
         } finally {
             setIsLoading(false);
         }
     };
 
-    const handleGoogleLogin = () => {
-        setIsLoading(true);
-        setTimeout(() => {
-            setIsLoading(false);
-            navigate("/directeur");
-        }, 1000);
+    const handleSubmit = async (e: FormEvent) => {
+        e.preventDefault();
+        if (!email.trim() || !password) {
+            setError("Veuillez remplir tous les champs");
+            return;
+        }
+        await login(email.trim(), password);
     };
 
-    const handleGithubLogin = () => {
-        setIsLoading(true);
-        setTimeout(() => {
-            setIsLoading(false);
-            navigate("/directeur");
-        }, 1000);
+    const handleDemoLogin = (account: (typeof DEMO_ACCOUNTS)[number]) => {
+        setName(account.email);
+        setPassword(account.password);
+        login(account.email, account.password);
     };
 
     return (
@@ -82,14 +81,16 @@ const Login = ({ setToken }: LoginProps) => {
                         </div>
 
                         {error && (
-                            <div className="mb-4 text-center text-[#dc3545] font-medium">{error}</div>
+                            <div role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-center text-sm text-[#dc3545] font-medium">{error}</div>
                         )}
 
                         <form onSubmit={handleSubmit} className="auth-form space-y-3">
                             <div>
-                                <label className="block text-sm font-medium mb-1">Adresse email</label>
+                                <label htmlFor="login-email" className="block text-sm font-medium mb-1">Adresse email</label>
                                 <input
-                                    type="text"
+                                    id="login-email"
+                                    type="email"
+                                    autoComplete="username"
                                     value={email}
                                     onChange={(e) => setName(e.target.value)}
                                     className="w-full px-3 py-2 rounded-lg border-[1.5px] border-[#e9ecef] bg-white focus:outline-none focus:ring-2 focus:ring-[#4361ee]/20"
@@ -98,9 +99,11 @@ const Login = ({ setToken }: LoginProps) => {
                             </div>
 
                             <div>
-                                <label className="block text-sm font-medium mb-1">Mot de passe</label>
+                                <label htmlFor="login-password" className="block text-sm font-medium mb-1">Mot de passe</label>
                                 <input
+                                    id="login-password"
                                     type="password"
+                                    autoComplete="current-password"
                                     value={password}
                                     onChange={(e) => setPassword(e.target.value)}
                                     className="w-full px-3 py-2 rounded-lg border-[1.5px] border-[#e9ecef] bg-white focus:outline-none focus:ring-2 focus:ring-[#4361ee]/20"
@@ -131,27 +134,29 @@ const Login = ({ setToken }: LoginProps) => {
 
                             <div className="divider flex items-center my-4 text-gray-600">
                                 <hr className="flex-1 h-px bg-[#e9ecef] border-0" />
-                                <span className="px-4 text-sm">Ou connectez-vous avec</span>
+                                <span className="px-4 text-sm">Démo : connexion en un clic</span>
                                 <hr className="flex-1 h-px bg-[#e9ecef] border-0" />
                             </div>
-                            <div className="social-login flex gap-2">
-                                <button
-                                    onClick={handleGoogleLogin}
-                                    disabled={isLoading}
-                                    className="social-btn flex-1 py-2.5 rounded-lg border-[1.5px] bg-white hover:shadow-md  hover:-translate-y-0.5 transition flex items-center justify-center gap-2 font-semibold border-[#ddd] text-[#212529]"
-                                >
-                                    <FcGoogle className="text-xl" />
-                                    <span>Google</span>
-                                </button>
-                                <button
-                                    onClick={handleGithubLogin}
-                                    disabled={isLoading}
-                                    className="social-btn flex-1 py-2.5 rounded-lg border-[1.5px] bg-white hover:shadow-md hover:-translate-y-0.5 transition flex items-center justify-center gap-2 font-semibold border-[#333] text-[#212529]"
-                                >
-                                    <FaGithub className="text-lg" />
-                                    <span>GitHub</span>
-                                </button>
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                {DEMO_ACCOUNTS.map((account) => {
+                                    const Icon = ROLE_ICONS[account.role];
+                                    return (
+                                        <button
+                                            key={account.role}
+                                            type="button"
+                                            onClick={() => handleDemoLogin(account)}
+                                            disabled={isLoading}
+                                            className="flex sm:flex-col items-center justify-center gap-2 sm:gap-1 py-2.5 px-2 rounded-lg border-[1.5px] border-[#e0e7ff] bg-[#f8f9ff] hover:bg-[#eef2ff] hover:border-[#4361ee] transition font-semibold text-[#3a56d4] disabled:opacity-60"
+                                        >
+                                            <Icon size={20} aria-hidden="true" />
+                                            <span className="text-sm">{account.label}</span>
+                                        </button>
+                                    );
+                                })}
                             </div>
+                            <p className="mt-2 text-xs text-center text-gray-500">
+                                Mot de passe des comptes de démo : <span className="font-mono">Demo1234!</span>
+                            </p>
 
                             <div className="mt-4 text-center footer-info text-sm text-[#6c757d]">
                                 <p>© 2025 SETICE. Tous droits réservés.</p>
