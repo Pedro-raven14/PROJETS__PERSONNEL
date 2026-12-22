@@ -1,0 +1,7 @@
+# Ne jamais envoyer les secrets locaux ni les artefacts
+.env
+.env.*
+!.env.example
+node_modules
+dist
+.vercel
