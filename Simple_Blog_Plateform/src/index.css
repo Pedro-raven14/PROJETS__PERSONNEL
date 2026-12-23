@@ -2,9 +2,12 @@
 
 /* ─── Variables de thème ───────────────────────────────────────────────────── */
 :root {
+  color-scheme: light;
   --color-primary: #1a2a3a;
   --color-accent: #2ecc71;
   --color-accent-hover: #27ae60;
+  --color-accent-text: #1a7f43; /* vert lisible sur fond clair */
+  --color-accent-btn: #1a7f43; /* vert lisible sous du texte blanc */
   --color-bg: #f8f9fa;
   --color-surface: #ffffff;
   --color-text: #2c3e50;
@@ -14,9 +17,12 @@
 }
 
 :root[data-theme="dark"] {
-  --color-primary: #0f1923;
+  color-scheme: dark;
+  --color-primary: #2b425c;
   --color-accent: #2ecc71;
   --color-accent-hover: #27ae60;
+  --color-accent-text: #2ecc71;
+  --color-accent-btn: #1a7f43;
   --color-bg: #0f172a;
   --color-surface: #1e293b;
   --color-text: #f1f5f9;
@@ -42,6 +48,12 @@ body {
   font-family: "Inter", "Segoe UI", system-ui, sans-serif;
   line-height: 1.6;
   transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* ─── Focus clavier ────────────────────────────────────────────────────────── */
+:where(a, button, input, textarea, select):focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }
 
 /* ─── Scrollbar personnalisée ──────────────────────────────────────────────── */
@@ -120,7 +132,7 @@ body {
 
 .article-content p code {
   background-color: var(--color-surface);
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   padding: 0.1em 0.4em;
   border-radius: 0.25rem;
   border: 1px solid var(--color-border);
@@ -155,4 +167,14 @@ body {
 /* ─── Hero gradient ────────────────────────────────────────────────────────── */
 .hero-gradient {
   background: linear-gradient(135deg, #0f2027 0%, #203a43 50%, #1a3a2a 100%);
+}
+
+/* ─── Mouvement réduit ─────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .card-hover:hover {
+    transform: none;
+  }
 }

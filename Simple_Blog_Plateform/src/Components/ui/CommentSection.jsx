@@ -65,7 +65,7 @@ export default function CommentSection({ articleId }) {
             className="mb-4 px-4 py-3 rounded-lg text-sm font-medium"
             style={{
               backgroundColor: "rgba(46,204,113,0.1)",
-              color: "var(--color-accent)",
+              color: "var(--color-accent-text)",
               border: "1px solid var(--color-accent)",
             }}
           >
@@ -121,7 +121,7 @@ export default function CommentSection({ articleId }) {
           <button
             type="submit"
             className="px-5 py-2.5 rounded-lg text-sm font-semibold text-white transition-opacity hover:opacity-90"
-            style={{ backgroundColor: "var(--color-accent)" }}
+            style={{ backgroundColor: "var(--color-accent-btn)" }}
           >
             Publier le commentaire
           </button>

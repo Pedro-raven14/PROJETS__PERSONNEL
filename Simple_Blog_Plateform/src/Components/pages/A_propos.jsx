@@ -27,7 +27,7 @@ export default function APropos() {
         className="inline-block text-xs font-semibold px-3 py-1 rounded-full mb-6"
         style={{
           backgroundColor: "var(--color-bg)",
-          color: "var(--color-accent)",
+          color: "var(--color-accent-text)",
           border: "1px solid var(--color-accent)",
         }}
       >
@@ -139,7 +139,7 @@ export default function APropos() {
         <Link
           to="/categories"
           className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white transition-opacity hover:opacity-90"
-          style={{ backgroundColor: "var(--color-accent)" }}
+          style={{ backgroundColor: "var(--color-accent-btn)" }}
         >
           Parcourir les catégories
         </Link>

@@ -63,6 +63,8 @@ export default function ArticleForm({ article, onClose }) {
     const errs = validate();
     if (Object.keys(errs).length > 0) {
       setErrors(errs);
+      // Amène directement au premier champ à corriger
+      document.getElementById(Object.keys(errs)[0])?.focus();
       return;
     }
     if (isEditing) {
@@ -77,7 +79,7 @@ export default function ArticleForm({ article, onClose }) {
   }
 
   return (
-    <div>
+    <div className="max-w-3xl">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
@@ -85,7 +87,7 @@ export default function ArticleForm({ article, onClose }) {
             {isEditing ? "Modifier l'article" : "Nouvel article"}
           </h1>
           {saved && (
-            <p className="text-sm mt-1" style={{ color: "var(--color-accent)" }}>
+            <p className="text-sm mt-1" style={{ color: "var(--color-accent-text)" }}>
               ✓ Sauvegardé !
             </p>
           )}
@@ -100,7 +102,7 @@ export default function ArticleForm({ article, onClose }) {
         </button>
       </div>
 
-      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5 max-w-3xl">
+      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
         {/* Titre */}
         <FormField
           label="Titre"
@@ -164,9 +166,9 @@ export default function ArticleForm({ article, onClose }) {
 
         {/* Ligne : catégorie + auteur + temps de lecture */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <FormField label="Catégorie" id="category" error={errors.categoryId}>
+          <FormField label="Catégorie" id="categoryId" error={errors.categoryId}>
             <select
-              id="category"
+              id="categoryId"
               value={form.categoryId}
               onChange={(e) => setForm((f) => ({ ...f, categoryId: e.target.value }))}
               className="w-full px-3 py-2.5 rounded-lg text-sm outline-none"
@@ -254,7 +256,7 @@ export default function ArticleForm({ article, onClose }) {
               form.status === "published"
                 ? {
                     backgroundColor: "rgba(46,204,113,0.1)",
-                    color: "var(--color-accent)",
+                    color: "var(--color-accent-text)",
                     borderColor: "var(--color-accent)",
                   }
                 : {
@@ -273,7 +275,7 @@ export default function ArticleForm({ article, onClose }) {
           <button
             type="submit"
             className="flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-semibold text-white transition-opacity hover:opacity-90"
-            style={{ backgroundColor: "var(--color-accent)" }}
+            style={{ backgroundColor: "var(--color-accent-btn)" }}
           >
             <Save size={16} />
             {isEditing ? "Enregistrer" : "Créer l'article"}

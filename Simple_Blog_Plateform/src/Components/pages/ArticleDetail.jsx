@@ -1,8 +1,10 @@
 import { useParams, Link } from "react-router-dom";
-import { Calendar, Clock, Share2, ExternalLink } from "lucide-react";
+import { useState } from "react";
+import { Calendar, Check, Clock, Link2, Share2 } from "lucide-react";
 import { useBlog } from "../../context/BlogContext";
 import CommentSection from "../ui/CommentSection";
 import ArticleCard from "../ui/ArticleCard";
+import { IconeLinkedIn, IconeX } from "../ui/IconesSociales";
 
 function formatDate(dateStr) {
   return new Date(dateStr).toLocaleDateString("fr-FR", {
@@ -75,7 +77,6 @@ function renderContent(content) {
 function renderInline(text) {
   const parts = [];
   let remaining = text;
-  let idx = 0;
 
   while (remaining.length > 0) {
     // Code inline
@@ -84,15 +85,15 @@ function renderInline(text) {
     const boldMatch = remaining.match(/^(.*?)\*\*([^*]+)\*\*(.*)/s);
 
     if (codeMatch && (!boldMatch || codeMatch[1].length <= boldMatch[1].length)) {
-      if (codeMatch[1]) parts.push(<span key={idx++}>{codeMatch[1]}</span>);
-      parts.push(<code key={idx++}>{codeMatch[2]}</code>);
+      if (codeMatch[1]) parts.push(<span key={parts.length}>{codeMatch[1]}</span>);
+      parts.push(<code key={parts.length}>{codeMatch[2]}</code>);
       remaining = codeMatch[3];
     } else if (boldMatch) {
-      if (boldMatch[1]) parts.push(<span key={idx++}>{boldMatch[1]}</span>);
-      parts.push(<strong key={idx++}>{boldMatch[2]}</strong>);
+      if (boldMatch[1]) parts.push(<span key={parts.length}>{boldMatch[1]}</span>);
+      parts.push(<strong key={parts.length}>{boldMatch[2]}</strong>);
       remaining = boldMatch[3];
     } else {
-      parts.push(<span key={idx++}>{remaining}</span>);
+      parts.push(<span key={parts.length}>{remaining}</span>);
       break;
     }
   }
@@ -104,6 +105,8 @@ export default function ArticleDetail() {
   const { slug } = useParams();
   const { getArticleBySlug, getCategoryById, getPublishedArticles } = useBlog();
 
+  const [linkCopied, setLinkCopied] = useState(false);
+
   const article = getArticleBySlug(slug);
 
   if (!article || article.status !== "published") {
@@ -112,7 +115,7 @@ export default function ArticleDetail() {
         <h1 className="text-2xl font-bold mb-3" style={{ color: "var(--color-text)" }}>
           Article introuvable
         </h1>
-        <Link to="/" style={{ color: "var(--color-accent)" }}>
+        <Link to="/" style={{ color: "var(--color-accent-text)" }}>
           ← Retour à l'accueil
         </Link>
       </main>
@@ -121,12 +124,25 @@ export default function ArticleDetail() {
 
   const category = getCategoryById(article.categoryId);
   const allPublished = getPublishedArticles();
-  const related = allPublished
-    .filter((a) => a.id !== article.id && a.categoryId === article.categoryId)
-    .slice(0, 3);
+  // D'abord les articles de la même catégorie, puis les plus récents pour compléter
+  const others = allPublished.filter((a) => a.id !== article.id);
+  const related = [
+    ...others.filter((a) => a.categoryId === article.categoryId),
+    ...others.filter((a) => a.categoryId !== article.categoryId),
+  ].slice(0, 3);
 
   const shareUrl = encodeURIComponent(window.location.href);
   const shareTitle = encodeURIComponent(article.title);
+
+  async function handleCopyLink() {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setLinkCopied(true);
+      setTimeout(() => setLinkCopied(false), 2000);
+    } catch {
+      // Copie refusée par le navigateur : l'adresse reste dans la barre d'URL
+    }
+  }
 
   return (
     <main>
@@ -137,7 +153,7 @@ export default function ArticleDetail() {
           className="text-sm mb-6 flex items-center gap-2 flex-wrap"
           style={{ color: "var(--color-text-muted)" }}
         >
-          <Link to="/" className="hover:text-[var(--color-accent)] transition-colors">
+          <Link to="/" className="hover:text-[var(--color-accent-text)] transition-colors">
             Accueil
           </Link>
           {category && (
@@ -145,7 +161,7 @@ export default function ArticleDetail() {
               <span>/</span>
               <Link
                 to={`/categories/${category.slug}`}
-                className="hover:text-[var(--color-accent)] transition-colors"
+                className="hover:text-[var(--color-accent-text)] transition-colors"
               >
                 {category.name}
               </Link>
@@ -193,7 +209,7 @@ export default function ArticleDetail() {
 
         {/* Méta */}
         <div
-          className="flex items-center gap-3 text-sm pb-8 flex-wrap"
+          className="flex items-center gap-x-5 gap-y-2 text-sm pb-8 flex-wrap"
           style={{ color: "var(--color-text-muted)" }}
         >
           <div className="flex items-center gap-2">
@@ -207,12 +223,10 @@ export default function ArticleDetail() {
               {article.author}
             </span>
           </div>
-          <span>•</span>
           <div className="flex items-center gap-1">
             <Calendar size={14} />
             <span>{formatDate(article.date)}</span>
           </div>
-          <span>•</span>
           <div className="flex items-center gap-1">
             <Clock size={14} />
             <span>{article.readTime} min de lecture</span>
@@ -227,7 +241,7 @@ export default function ArticleDetail() {
             article.coverGradient || "from-gray-700 to-gray-500"
           } flex items-center justify-center`}
         >
-          <span className="text-white/20 font-black text-6xl select-none">
+          <span aria-hidden="true" className="px-4 text-center text-white/20 font-black text-4xl sm:text-6xl select-none">
             {category?.name || ""}
           </span>
         </div>
@@ -241,35 +255,40 @@ export default function ArticleDetail() {
       </article>
 
       {/* Séparateur + partage */}
-      <div
-        className="max-w-3xl mx-auto px-4 sm:px-6 pb-10"
-        style={{ borderTop: "1px solid var(--color-border)" }}
-      >
-        <div className="flex items-center gap-4 pt-6">
-          <span className="text-sm font-medium" style={{ color: "var(--color-text-muted)" }}>
-            <Share2 size={14} className="inline mr-1" />
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 pb-10">
+        <div
+          className="flex flex-wrap items-center gap-1 pt-5 border-t"
+          style={{ borderColor: "var(--color-border)", color: "var(--color-text-muted)" }}
+        >
+          <span className="inline-flex items-center gap-2 text-sm font-medium mr-2">
+            <Share2 size={14} />
             Partager :
           </span>
           <a
             href={`https://twitter.com/intent/tweet?url=${shareUrl}&text=${shareTitle}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="p-2 rounded-lg hover:bg-[var(--color-bg)] transition-colors text-xs font-bold"
-            style={{ color: "var(--color-text-muted)" }}
+            className="p-3 rounded-lg hover:bg-[var(--color-surface)] transition-colors"
             aria-label="Partager sur X (Twitter)"
           >
-            X
+            <IconeX size={16} />
           </a>
           <a
             href={`https://www.linkedin.com/sharing/share-offsite/?url=${shareUrl}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="p-2 rounded-lg hover:bg-[var(--color-bg)] transition-colors"
-            style={{ color: "var(--color-text-muted)" }}
+            className="p-3 rounded-lg hover:bg-[var(--color-surface)] transition-colors"
             aria-label="Partager sur LinkedIn"
           >
-            <ExternalLink size={16} />
+            <IconeLinkedIn size={16} />
           </a>
+          <button
+            onClick={handleCopyLink}
+            className="inline-flex items-center gap-2 p-3 rounded-lg text-sm font-medium cursor-pointer hover:bg-[var(--color-surface)] transition-colors"
+          >
+            {linkCopied ? <Check size={16} /> : <Link2 size={16} />}
+            {linkCopied ? "Lien copié !" : "Copier le lien"}
+          </button>
         </div>
       </div>
 
@@ -278,7 +297,7 @@ export default function ArticleDetail() {
         <CommentSection articleId={article.id} />
       </div>
 
-      {/* ── Articles liés ─────────────────────────────────────────────────────── */}
+      {/* ── À lire aussi ─────────────────────────────────────────────────────── */}
       {related.length > 0 && (
         <section
           className="border-t py-12"
@@ -289,9 +308,9 @@ export default function ArticleDetail() {
               className="text-2xl font-bold mb-6"
               style={{ color: "var(--color-text)" }}
             >
-              Articles liés
+              À lire aussi
             </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
               {related.map((a) => (
                 <ArticleCard key={a.id} article={a} />
               ))}

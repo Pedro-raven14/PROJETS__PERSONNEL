@@ -38,7 +38,7 @@ export function BlogProvider({ children }) {
   const [articles, setArticles] = useState(() =>
     load(KEYS.articles, initialArticles)
   );
-  const [categories, setCategories] = useState(() =>
+  const [categories] = useState(() =>
     load(KEYS.categories, initialCategories)
   );
   const [comments, setComments] = useState(() =>
@@ -254,6 +254,7 @@ export function BlogProvider({ children }) {
 }
 
 // ─── Hook utilitaire ──────────────────────────────────────────────────────────
+// eslint-disable-next-line react-refresh/only-export-components
 export function useBlog() {
   const ctx = useContext(BlogContext);
   if (!ctx) throw new Error("useBlog doit être utilisé dans un BlogProvider");

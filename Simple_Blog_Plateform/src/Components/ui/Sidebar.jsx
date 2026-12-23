@@ -27,7 +27,7 @@ export default function Sidebar() {
   }
 
   return (
-    <aside className="flex flex-col gap-6">
+    <aside className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-6 content-start">
       {/* Catégories */}
       <div
         className="rounded-xl p-5"
@@ -43,7 +43,7 @@ export default function Sidebar() {
           <Link
             to="/categories"
             className="text-xs font-medium"
-            style={{ color: "var(--color-accent)" }}
+            style={{ color: "var(--color-accent-text)" }}
           >
             Toutes →
           </Link>
@@ -55,7 +55,7 @@ export default function Sidebar() {
               <li key={cat.id}>
                 <Link
                   to={`/categories/${cat.slug}`}
-                  className="flex items-center justify-between py-1.5 px-2 rounded-lg hover:bg-[var(--color-bg)] transition-colors"
+                  className="flex items-center justify-between py-1.5 px-2 -mx-2 rounded-lg hover:bg-[var(--color-bg)] transition-colors"
                 >
                   <span className="text-sm" style={{ color: "var(--color-text)" }}>
                     {cat.name}
@@ -92,9 +92,9 @@ export default function Sidebar() {
             <li key={article.id}>
               <Link
                 to={`/article/${article.slug}`}
-                className="block hover:text-[var(--color-accent)] transition-colors"
+                className="block text-[var(--color-text)] hover:text-[var(--color-accent-text)] transition-colors"
               >
-                <p className="text-sm font-medium leading-snug" style={{ color: "var(--color-text)" }}>
+                <p className="text-sm font-medium leading-snug">
                   {article.title}
                 </p>
                 <p className="text-xs mt-0.5" style={{ color: "var(--color-text-muted)" }}>
@@ -108,12 +108,12 @@ export default function Sidebar() {
 
       {/* Newsletter */}
       <div
-        className="rounded-xl p-5"
+        className="rounded-xl p-5 sm:col-span-2 lg:col-span-1"
         style={{ backgroundColor: "var(--color-primary)" }}
       >
         <div
           className="w-10 h-10 rounded-full flex items-center justify-center mb-3"
-          style={{ backgroundColor: "var(--color-accent)" }}
+          style={{ backgroundColor: "var(--color-accent-btn)" }}
         >
           <Mail size={18} className="text-white" />
         </div>
@@ -123,7 +123,7 @@ export default function Sidebar() {
         </p>
 
         {subscribed ? (
-          <p className="text-sm font-semibold" style={{ color: "var(--color-accent)" }}>
+          <p className="text-sm font-semibold" role="status" style={{ color: "var(--color-accent)" }}>
             ✓ Merci ! Tu es abonné(e).
           </p>
         ) : (
@@ -133,6 +133,7 @@ export default function Sidebar() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="ton@email.com"
+              aria-label="Ton adresse email"
               required
               className="w-full px-3 py-2 rounded-lg text-sm outline-none"
               style={{
@@ -144,7 +145,7 @@ export default function Sidebar() {
             <button
               type="submit"
               className="w-full py-2 rounded-lg text-sm font-semibold text-white flex items-center justify-center gap-1.5 transition-opacity hover:opacity-90"
-              style={{ backgroundColor: "var(--color-accent)" }}
+              style={{ backgroundColor: "var(--color-accent-btn)" }}
             >
               S'abonner <ArrowRight size={14} />
             </button>
