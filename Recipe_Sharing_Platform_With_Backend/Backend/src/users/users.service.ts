@@ -126,6 +126,9 @@ export class UsersService {
     });
 
     // Retourner seulement les recettes (sans l'objet Favorite)
-    return favorites.map((fav) => fav.recipe);
+    // Une recette repassée en brouillon n'est plus visible que par son auteur
+    return favorites
+      .map((fav) => fav.recipe)
+      .filter((r) => r.status === 'published' || r.authorId === userId);
   }
 }

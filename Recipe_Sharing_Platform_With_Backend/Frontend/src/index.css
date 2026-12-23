@@ -20,12 +20,16 @@ body {
   background-color: #F8F9FA;
   color: #2D3436;
   -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
 }
 
 /* ── Variables ─────────────────────────────────────────── */
 :root {
   --primary: #FF6B35;
   --primary-dark: #e55a27;
+  --primary-btn: #cf4510;       /* orange lisible sous du texte blanc */
+  --primary-btn-hover: #b23a0c;
+  --primary-text: #c2410c;      /* orange lisible sur fond clair */
   --secondary: #2D3436;
   --accent: #00B894;
   --bg: #F8F9FA;
@@ -241,12 +245,34 @@ select.input-field {
   .mobile-search { display: none !important; }
   .mobile-only   { display: none !important; }
   .md-search     { display: flex !important; }
+}
+
+/* Bouton filtres mobile : visible sous 1024px (quand la sidebar desktop est cachée) */
+@media (min-width: 1024px) {
   .mobile-filter-btn { display: none !important; }
 }
 
 @media (max-width: 767px) {
-  .md-search     { display: none !important; }
+  .md-search       { display: none !important; }
   .desktop-sidebar { display: none !important; }
+  /* Header : masquer le texte "Créer une recette", garder l'icône */
+  .create-btn-label { display: none !important; }
+  .header-nav-link { display: none !important; }
+  /* Header : masquer les boutons Connexion/Inscription (déjà dans le menu burger) */
+  .header-auth-links { display: none !important; }
+  /* Auth : réduire le padding de la card sur petits écrans */
+  .auth-card { padding: 1.5rem !important; }
+  /* Hero section : réduire la hauteur minimale */
+  .hero-section { min-height: 360px !important; }
+  /* Profile : card profil centrée sur petits écrans */
+  .profile-card-header { flex-direction: column !important; align-items: center !important; text-align: center !important; }
+  .profile-card-header .profile-stats { justify-content: center !important; }
+  .profile-card-header .profile-actions { width: 100% !important; justify-content: center !important; }
+}
+
+@media (max-width: 479px) {
+  /* Auth : padding encore plus compact sur très petits écrans */
+  .auth-card { padding: 1.25rem !important; }
 }
 
 @media (min-width: 1024px) {
@@ -256,7 +282,7 @@ select.input-field {
 /* ── RecipeDetail : layout 2 colonnes sur desktop ─────── */
 @media (min-width: 1024px) {
   .detail-grid {
-    grid-template-columns: 1fr 320px !important;
+    grid-template-columns: minmax(0, 1fr) 320px !important;
   }
 }
 
@@ -265,7 +291,111 @@ select.input-field {
   display: flex !important;
 }
 
+/* Toast : limiter la largeur sur mobile */
+.toast-container {
+  max-width: calc(100vw - 2rem);
+}
+
+/* Onglets profil : scroll horizontal sur mobile */
+.profile-tabs {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.profile-tabs::-webkit-scrollbar { display: none; }
+
 /* ── Profile : actions edit/delete au hover ────────────── */
 div:hover > .card-edit-actions {
   opacity: 1 !important;
+}
+
+/* ── Grilles recettes : évite le dépassement sur très petits écrans ── */
+@media (max-width: 479px) {
+  .recipe-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* ── Focus clavier bien visible ────────────────────────── */
+:where(a, button, input, textarea, select):focus-visible {
+  outline: 2px solid var(--primary-btn) !important;
+  outline-offset: 2px;
+}
+
+/* Tablette : le bouton Créer ne garde que son icône, la recherche respire */
+@media (max-width: 959px) {
+  .create-btn-label { display: none !important; }
+}
+
+/* ── Hero de l'accueil ─────────────────────────────────── */
+.hero-bg {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, #7c2d12 0%, #9a3412 45%, #ea580c 100%);
+}
+.hero-plates {
+  display: none;
+  position: absolute;
+  right: max(1.5rem, calc((100vw - 1280px) / 2 + 1.5rem));
+  top: 50%;
+  transform: translateY(-50%);
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.25rem;
+}
+.hero-plates span {
+  width: 116px;
+  height: 116px;
+  border-radius: 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 3.75rem;
+  line-height: 1;
+}
+.hero-plates span:nth-child(3n + 2) { transform: translateY(1.75rem); }
+@media (min-width: 1024px) {
+  .hero-plates { display: grid; }
+}
+
+/* ── Hero d'une recette ────────────────────────────────── */
+.detail-emoji {
+  position: absolute;
+  top: 1.25rem;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 6.5rem;
+  line-height: 1;
+  user-select: none;
+}
+@media (min-width: 768px) {
+  .detail-emoji {
+    top: 50%;
+    left: auto;
+    right: 10%;
+    transform: translateY(-50%);
+    font-size: 11rem;
+  }
+}
+
+/* ── Formulaire : une ligne d'ingrédient ───────────────── */
+.ingredient-row {
+  display: grid;
+  grid-template-columns: 72px 116px minmax(0, 1fr) 40px;
+  gap: 0.5rem;
+  align-items: center;
+}
+@media (max-width: 599px) {
+  .ingredient-row { grid-template-columns: 72px minmax(0, 1fr) 40px; }
+  .ingredient-name { grid-row: 2; grid-column: 1 / -1; }
+}
+
+/* ── Filtres de l'accueil : sans barre de défilement ───── */
+.category-pills { scrollbar-width: none; }
+.category-pills::-webkit-scrollbar { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

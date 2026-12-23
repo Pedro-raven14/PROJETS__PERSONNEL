@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect } from "react";
+import { createContext, useContext, useState } from "react";
 import {
   getCurrentUser,
   login as loginStorage,
@@ -11,14 +11,9 @@ import {
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  const [currentUser, setCurrentUser] = useState(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const user = getCurrentUser();
-    setCurrentUser(user);
-    setLoading(false);
-  }, []);
+  // Lu tout de suite : évite un flash "non connecté" au rechargement
+  const [currentUser, setCurrentUser] = useState(getCurrentUser);
+  const loading = false;
 
   function login(email, password) {
     const user = loginStorage(email, password);
@@ -32,7 +27,7 @@ export function AuthProvider({ children }) {
   }
 
   function signup(data) {
-    const user = createUser(data);
+    createUser(data);
     // Auto-login après inscription
     const session = loginStorage(data.email, data.password);
     setCurrentUser(session);
@@ -56,6 +51,7 @@ export function AuthProvider({ children }) {
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useAuth() {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error("useAuth doit être utilisé dans AuthProvider");

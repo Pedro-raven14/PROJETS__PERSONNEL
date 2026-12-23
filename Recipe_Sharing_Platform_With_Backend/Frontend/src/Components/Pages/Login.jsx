@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Eye, EyeOff, Mail, Lock } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../ui/Toast";
@@ -8,6 +8,7 @@ export default function Login() {
   const { login } = useAuth();
   const { addToast } = useToast();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [form, setForm] = useState({ email: "", password: "" });
   const [showPassword, setShowPassword] = useState(false);
@@ -29,7 +30,9 @@ export default function Login() {
     try {
       await login(form.email, form.password);
       addToast("Connexion réussie ! Bienvenue 🎉");
-      navigate("/");
+      // On retourne à la page demandée avant la connexion
+      const from = location.state?.from;
+      navigate(from ? from.pathname + from.search : "/", { replace: true });
     } catch (err) {
       // err.response.data.message contient le message d'erreur du backend NestJS
       setErrors({ general: err.response?.data?.message || err.message || "Erreur de connexion" });
@@ -47,7 +50,7 @@ export default function Login() {
         <div style={{
           backgroundColor: "white", borderRadius: "1.5rem",
           boxShadow: "0 20px 60px rgba(0,0,0,0.1)", padding: "2.5rem"
-        }}>
+        }} className="auth-card">
           {/* Logo */}
           <div style={{ textAlign: "center", marginBottom: "2rem" }}>
             <Link to="/" style={{ textDecoration: "none", display: "inline-block", marginBottom: "1rem" }}>
@@ -80,7 +83,7 @@ export default function Login() {
               <div style={{ position: "relative" }}>
                 <Mail size={15} style={{
                   position: "absolute", left: "0.875rem",
-                  top: "50%", transform: "translateY(-50%)", color: "#9ca3af"
+                  top: "50%", transform: "translateY(-50%)", color: "#6b7280"
                 }} />
                 <input type="email" value={form.email}
                   onChange={e => setField("email", e.target.value)}
@@ -94,36 +97,36 @@ export default function Login() {
               <div style={{ position: "relative" }}>
                 <Lock size={15} style={{
                   position: "absolute", left: "0.875rem",
-                  top: "50%", transform: "translateY(-50%)", color: "#9ca3af"
+                  top: "50%", transform: "translateY(-50%)", color: "#6b7280"
                 }} />
                 <input type={showPassword ? "text" : "password"}
                   value={form.password}
                   onChange={e => setField("password", e.target.value)}
                   placeholder="••••••••"
                   style={inputStyle(errors.password, { paddingLeft: "2.5rem", paddingRight: "3rem" })} />
-                <button type="button" onClick={() => setShowPassword(!showPassword)} style={{
-                  position: "absolute", right: "0.875rem",
+                <button type="button" onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"} style={{
+                  position: "absolute", right: "0.375rem", padding: "0.5rem",
                   top: "50%", transform: "translateY(-50%)",
-                  background: "none", border: "none", cursor: "pointer", color: "#9ca3af"
+                  background: "none", border: "none", cursor: "pointer", color: "#6b7280"
                 }}>
                   {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
               </div>
             </Field>
 
-            {/* Se souvenir / oublié */}
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-              <label style={{ display: "flex", alignItems: "center", gap: "0.5rem", cursor: "pointer", fontSize: "0.875rem", color: "#374151" }}>
-                <input type="checkbox" style={{ accentColor: "#FF6B35", width: 15, height: 15 }} />
-                Se souvenir de moi
-              </label>
-              <a href="#" style={{ fontSize: "0.875rem", color: "#FF6B35", fontWeight: 600, textDecoration: "none" }}>
-                Mot de passe oublié ?
-              </a>
-            </div>
+            {/* Mot de passe oublié */}
+            <button type="button"
+              onClick={() => addToast("La réinitialisation du mot de passe n'est pas encore disponible.", "info")}
+              style={{
+                alignSelf: "flex-end", background: "none", border: "none", cursor: "pointer",
+                padding: "0.25rem 0", fontSize: "0.875rem", color: "var(--primary-text)", fontWeight: 600
+              }}>
+              Mot de passe oublié ?
+            </button>
 
             <button type="submit" disabled={loading} style={{
-              width: "100%", backgroundColor: "#FF6B35", color: "white",
+              width: "100%", backgroundColor: "var(--primary-btn)", color: "white",
               padding: "0.875rem", borderRadius: "9999px", border: "none",
               cursor: loading ? "not-allowed" : "pointer", fontWeight: 700,
               fontSize: "0.9rem", opacity: loading ? 0.7 : 1,
@@ -136,7 +139,7 @@ export default function Login() {
           {/* Divider */}
           <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", margin: "1.25rem 0" }}>
             <div style={{ flex: 1, height: 1, backgroundColor: "#e5e7eb" }} />
-            <span style={{ fontSize: "0.75rem", color: "#9ca3af", fontWeight: 600, whiteSpace: "nowrap" }}>
+            <span style={{ fontSize: "0.75rem", color: "#6b7280", fontWeight: 600, whiteSpace: "nowrap" }}>
               OU CONTINUER AVEC
             </span>
             <div style={{ flex: 1, height: 1, backgroundColor: "#e5e7eb" }} />
@@ -156,7 +159,7 @@ export default function Login() {
 
           <p style={{ textAlign: "center", fontSize: "0.875rem", color: "#6b7280", marginTop: "1.5rem" }}>
             Pas encore de compte ?{" "}
-            <Link to="/inscription" style={{ color: "#FF6B35", fontWeight: 700, textDecoration: "none" }}>
+            <Link to="/inscription" style={{ color: "var(--primary-text)", fontWeight: 700, textDecoration: "none" }}>
               S'inscrire
             </Link>
           </p>
@@ -164,9 +167,9 @@ export default function Login() {
           <div style={{
             marginTop: "1rem", backgroundColor: "#eff6ff",
             borderRadius: "0.75rem", padding: "0.75rem",
-            fontSize: "0.8rem", color: "#3b82f6"
+            fontSize: "0.85rem", color: "#1d4ed8"
           }}>
-            💡 <strong>Note :</strong> Créez un compte ou inscrivez-vous pour commencer à partager vos recettes.
+            💡 <strong>Note :</strong> inscrivez-vous pour commencer à partager vos recettes.
           </div>
         </div>
       </div>
@@ -176,13 +179,13 @@ export default function Login() {
 
 function Field({ label, error, children }) {
   return (
-    <div>
-      <label style={{ display: "block", fontSize: "0.875rem", fontWeight: 500, color: "#374151", marginBottom: "0.375rem" }}>
+    <label style={{ display: "block" }}>
+      <span style={{ display: "block", fontSize: "0.875rem", fontWeight: 500, color: "#374151", marginBottom: "0.375rem" }}>
         {label}
-      </label>
+      </span>
       {children}
       {error && <p style={{ fontSize: "0.75rem", color: "#ef4444", marginTop: "0.25rem" }}>{error}</p>}
-    </div>
+    </label>
   );
 }
 

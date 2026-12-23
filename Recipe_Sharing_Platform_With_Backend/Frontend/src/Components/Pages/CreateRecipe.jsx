@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Plus, Trash2, Upload, X, GripVertical } from "lucide-react";
+import { Plus, Trash2, Upload, X } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { createRecipe, updateRecipe, getRecipeById, uploadImage } from "../../utils/api";
 import { useToast } from "../ui/Toast";
@@ -10,18 +10,6 @@ const UNITS = ["g", "kg", "ml", "L", "tasse", "c.à.s", "c.à.c", "unité", "tra
 const DIFFICULTIES = ["Facile", "Moyen", "Difficile"];
 const emptyIng = () => ({ quantity: "", unit: "g", name: "" });
 const emptyStep = () => ({ text: "" });
-
-// Styles réutilisables
-const sectionCard = {
-  backgroundColor: "white",
-  borderRadius: "1rem",
-  boxShadow: "0 1px 4px rgba(0,0,0,0.06)",
-  border: "1px solid #f3f4f6",
-  padding: "1.5rem",
-  display: "flex",
-  flexDirection: "column",
-  gap: "1.25rem",
-};
 
 function inp(hasError, extra = {}) {
   return {
@@ -79,7 +67,7 @@ export default function CreateRecipe() {
         })
         .catch(() => navigate("/recettes"));
     }
-  }, [id, currentUser]);
+  }, [id, isEdit, currentUser, navigate, addToast]);
 
   function setField(field, value) {
     setForm(p => ({ ...p, [field]: value }));
@@ -108,9 +96,17 @@ export default function CreateRecipe() {
     setField("instructions", form.instructions.filter((_, i) => i !== idx));
   }
 
-  function handleImageChange(e) {
-    const file = e.target.files[0];
+  // Le fichier vient soit du bouton, soit d'un glisser-déposer
+  function handleDrop(e) {
+    e.preventDefault();
+    handleImageFile(e.dataTransfer.files[0]);
+  }
+
+  function handleImageFile(file) {
     if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      addToast("Format accepté : JPG, PNG ou WebP.", "error"); return;
+    }
     if (file.size > 5 * 1024 * 1024) { addToast("Max 5 Mo.", "error"); return; }
     // Prévisualisation locale immédiate
     const reader = new FileReader();
@@ -122,12 +118,12 @@ export default function CreateRecipe() {
 
   function validate() {
     const e = {};
-    if (!form.title.trim()) e.title = "Requis.";
-    if (!form.category) e.category = "Requis.";
-    if (!form.description.trim()) e.description = "Requis.";
-    if (!form.prepTime || isNaN(form.prepTime)) e.prepTime = "Invalide.";
-    if (!form.cookTime || isNaN(form.cookTime)) e.cookTime = "Invalide.";
-    if (!form.servings || isNaN(form.servings) || Number(form.servings) < 1) e.servings = "Invalide.";
+    if (!form.title.trim()) e.title = "Ce champ est requis.";
+    if (!form.category) e.category = "Ce champ est requis.";
+    if (!form.description.trim()) e.description = "Ce champ est requis.";
+    if (!form.prepTime || isNaN(form.prepTime)) e.prepTime = "Entrez un nombre valide.";
+    if (!form.cookTime || isNaN(form.cookTime)) e.cookTime = "Entrez un nombre valide.";
+    if (!form.servings || isNaN(form.servings) || Number(form.servings) < 1) e.servings = "Entrez un nombre valide.";
     if (!form.ingredients.some(i => i.name.trim())) e.ingredients = "Au moins un ingrédient requis.";
     if (!form.instructions.some(s => s.text.trim())) e.instructions = "Au moins une étape requise.";
     return e;
@@ -138,7 +134,8 @@ export default function CreateRecipe() {
     if (Object.keys(errs).length) {
       setErrors(errs);
       addToast("Corrigez les erreurs.", "error");
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      // Amène au premier champ à corriger
+      setTimeout(() => document.querySelector("[data-error]")?.scrollIntoView({ block: "center" }), 0);
       return;
     }
     setSubmitting(true);
@@ -172,7 +169,7 @@ export default function CreateRecipe() {
         navigate(`/recettes/${id}`);
       } else {
         const nr = await createRecipe(data);
-        addToast("Recette publiée ! 🎉");
+        addToast(status === "draft" ? "Brouillon enregistré." : "Recette publiée ! 🎉");
         navigate(`/recettes/${nr.id}`);
       }
     } catch (err) {
@@ -231,7 +228,7 @@ export default function CreateRecipe() {
 
         {/* ── Temps & portions ────────────────────────────────── */}
         <Section title="Temps & portions">
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "1rem" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(160px, 100%), 1fr))", gap: "1rem" }}>
             {[
               { label: "Préparation (min)", field: "prepTime" },
               { label: "Cuisson (min)", field: "cookTime" },
@@ -248,13 +245,13 @@ export default function CreateRecipe() {
 
         {/* ── Difficulté ──────────────────────────────────────── */}
         <Section title="Difficulté">
-          <div style={{ display: "flex", gap: "0.75rem" }}>
+          <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
             {DIFFICULTIES.map(d => (
               <button key={d} type="button" onClick={() => setField("difficulty", d)} style={{
                 flex: 1, padding: "0.625rem", borderRadius: "9999px",
                 fontSize: "0.875rem", fontWeight: 600, cursor: "pointer",
                 border: form.difficulty === d ? "none" : "1px solid #e5e7eb",
-                backgroundColor: form.difficulty === d ? "#FF6B35" : "white",
+                backgroundColor: form.difficulty === d ? "var(--primary-btn)" : "white",
                 color: form.difficulty === d ? "white" : "#374151",
                 transition: "all 0.15s"
               }}>{d}</button>
@@ -265,31 +262,34 @@ export default function CreateRecipe() {
         {/* ── Ingrédients ─────────────────────────────────────── */}
         <Section title="Ingrédients">
           {errors.ingredients && (
-            <p style={{ fontSize: "0.8rem", color: "#ef4444" }}>{errors.ingredients}</p>
+            <p data-error style={{ fontSize: "0.8rem", color: "#ef4444" }}>{errors.ingredients}</p>
           )}
           <div style={{ display: "flex", flexDirection: "column", gap: "0.625rem" }}>
             {form.ingredients.map((ing, idx) => (
-              <div key={idx} style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
-                <GripVertical size={15} color="#d1d5db" style={{ flexShrink: 0 }} />
+              <div key={idx} className="ingredient-row">
                 <input type="text" value={ing.quantity}
                   onChange={e => updateIng(idx, "quantity", e.target.value)}
                   placeholder="2"
-                  style={{ ...inp(false), width: 64, textAlign: "center", flexShrink: 0 }} />
+                  aria-label="Quantité"
+                  style={{ ...inp(false), textAlign: "center", padding: "0.625rem 0.5rem" }} />
                 <select value={ing.unit}
                   onChange={e => updateIng(idx, "unit", e.target.value)}
-                  style={{ ...inp(false), width: 100, flexShrink: 0 }}>
+                  aria-label="Unité"
+                  style={{ ...inp(false), paddingRight: "0.5rem" }}>
                   {UNITS.map(u => <option key={u}>{u}</option>)}
                 </select>
                 <input type="text" value={ing.name}
                   onChange={e => updateIng(idx, "name", e.target.value)}
                   placeholder="Nom de l'ingrédient"
-                  style={{ ...inp(false), flex: 1 }} />
-                <button type="button" onClick={() => removeIng(idx)}
+                  className="ingredient-name"
+                  aria-label="Nom de l'ingrédient"
+                  style={inp(false)} />
+                <button type="button" onClick={() => removeIng(idx)} aria-label="Supprimer l'ingrédient"
                   disabled={form.ingredients.length <= 1}
                   style={{
                     background: "none", border: "none", cursor: "pointer",
                     color: form.ingredients.length <= 1 ? "#d1d5db" : "#f87171",
-                    flexShrink: 0, padding: "0.25rem"
+                    display: "flex", justifyContent: "center", padding: "0.75rem 0.5rem"
                   }}>
                   <Trash2 size={16} />
                 </button>
@@ -299,7 +299,7 @@ export default function CreateRecipe() {
           <button type="button" onClick={addIng} style={{
             display: "inline-flex", alignItems: "center", gap: "0.375rem",
             background: "none", border: "none", cursor: "pointer",
-            color: "#00B894", fontSize: "0.875rem", fontWeight: 600,
+            color: "#047857", fontSize: "0.875rem", fontWeight: 600,
             padding: "0.25rem 0"
           }}>
             <Plus size={16} /> Ajouter un ingrédient
@@ -309,14 +309,14 @@ export default function CreateRecipe() {
         {/* ── Instructions ────────────────────────────────────── */}
         <Section title="Instructions">
           {errors.instructions && (
-            <p style={{ fontSize: "0.8rem", color: "#ef4444" }}>{errors.instructions}</p>
+            <p data-error style={{ fontSize: "0.8rem", color: "#ef4444" }}>{errors.instructions}</p>
           )}
           <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
             {form.instructions.map((step, idx) => (
               <div key={idx} style={{ display: "flex", gap: "0.75rem", alignItems: "flex-start" }}>
                 <div style={{
                   width: 32, height: 32, minWidth: 32,
-                  backgroundColor: "#FF6B35", color: "white",
+                  backgroundColor: "var(--primary-btn)", color: "white",
                   borderRadius: "50%", display: "flex",
                   alignItems: "center", justifyContent: "center",
                   fontSize: "0.85rem", fontWeight: 700, marginTop: "0.375rem"
@@ -324,15 +324,16 @@ export default function CreateRecipe() {
                 <div style={{ flex: 1, display: "flex", gap: "0.5rem" }}>
                   <textarea value={step.text}
                     onChange={e => updateStep(idx, e.target.value)}
+                    aria-label={`Étape ${idx + 1}`}
                     placeholder={`Décrivez l'étape ${idx + 1}...`}
                     rows={2}
                     style={{ ...inp(false), flex: 1, resize: "none" }} />
-                  <button type="button" onClick={() => removeStep(idx)}
+                  <button type="button" onClick={() => removeStep(idx)} aria-label="Supprimer l'étape"
                     disabled={form.instructions.length <= 1}
                     style={{
                       background: "none", border: "none", cursor: "pointer",
                       color: form.instructions.length <= 1 ? "#d1d5db" : "#f87171",
-                      marginTop: "0.25rem", flexShrink: 0
+                      padding: "0.75rem", flexShrink: 0
                     }}>
                     <Trash2 size={16} />
                   </button>
@@ -343,7 +344,7 @@ export default function CreateRecipe() {
           <button type="button" onClick={addStep} style={{
             display: "inline-flex", alignItems: "center", gap: "0.375rem",
             background: "none", border: "none", cursor: "pointer",
-            color: "#00B894", fontSize: "0.875rem", fontWeight: 600,
+            color: "#047857", fontSize: "0.875rem", fontWeight: 600,
             padding: "0.25rem 0"
           }}>
             <Plus size={16} /> Ajouter une étape
@@ -368,12 +369,12 @@ export default function CreateRecipe() {
               </button>
             </div>
           ) : (
-            <label style={{ cursor: "pointer", display: "block" }}>
+            <label onDragOver={e => e.preventDefault()} onDrop={handleDrop} style={{ cursor: "pointer", display: "block" }}>
               <input type="file" accept="image/jpeg,image/png,image/webp"
-                onChange={handleImageChange} style={{ display: "none" }} />
+                onChange={e => handleImageFile(e.target.files[0])} className="sr-only" />
               <div style={{
                 border: "2px dashed #e5e7eb", borderRadius: "1rem",
-                padding: "3rem 1rem", textAlign: "center",
+                padding: "2rem 1rem", textAlign: "center",
                 transition: "border-color 0.15s"
               }}
                 onMouseEnter={e => e.currentTarget.style.borderColor = "#FF6B35"}
@@ -383,7 +384,7 @@ export default function CreateRecipe() {
                 <p style={{ fontWeight: 600, color: "#374151", marginBottom: "0.25rem" }}>
                   Glissez une image ou cliquez pour parcourir
                 </p>
-                <p style={{ fontSize: "0.8rem", color: "#9ca3af" }}>
+                <p style={{ fontSize: "0.8rem", color: "#6b7280" }}>
                   JPG, PNG ou WebP · Max 5 Mo
                 </p>
               </div>
@@ -392,7 +393,7 @@ export default function CreateRecipe() {
         </Section>
 
         {/* ── Boutons ─────────────────────────────────────────── */}
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingTop: "0.5rem" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingTop: "0.5rem", flexWrap: "wrap", gap: "0.75rem" }}>
           <button type="button" onClick={() => handleSubmit("draft")} disabled={submitting}
             style={{
               border: "1px solid #e5e7eb", borderRadius: "9999px",
@@ -404,7 +405,7 @@ export default function CreateRecipe() {
           </button>
           <button type="button" onClick={() => handleSubmit("published")} disabled={submitting}
             style={{
-              backgroundColor: "#FF6B35", color: "white",
+              backgroundColor: "var(--primary-btn)", color: "white",
               borderRadius: "9999px", padding: "0.625rem 2rem",
               fontSize: "0.875rem", fontWeight: 700, border: "none",
               cursor: submitting ? "not-allowed" : "pointer",
@@ -436,10 +437,10 @@ function Section({ title, children }) {
 
 function Label({ text, error, children }) {
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "0.375rem" }}>
-      <label style={{ fontSize: "0.875rem", fontWeight: 500, color: "#374151" }}>{text}</label>
+    <label style={{ display: "flex", flexDirection: "column", gap: "0.375rem" }}>
+      <span style={{ fontSize: "0.875rem", fontWeight: 500, color: "#374151" }}>{text}</span>
       {children}
-      {error && <p style={{ fontSize: "0.75rem", color: "#ef4444" }}>{error}</p>}
-    </div>
+      {error && <p data-error style={{ fontSize: "0.75rem", color: "#ef4444" }}>{error}</p>}
+    </label>
   );
 }

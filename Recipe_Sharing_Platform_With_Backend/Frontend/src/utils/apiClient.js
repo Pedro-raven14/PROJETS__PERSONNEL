@@ -74,6 +74,16 @@ function processQueue(error, token = null) {
 }
 
 /**
+ * Session expirée : rejouer la requête sans token.
+ * Les pages publiques s'affichent quand même, en mode visiteur.
+ */
+function replayAsVisitor(request) {
+  request._retry = true;
+  delete request.headers.Authorization;
+  return apiClient(request);
+}
+
+/**
  * Intercepteur de réponse :
  * - Si la réponse est OK → la retourner normalement
  * - Si 401 Unauthorized → tenter de rafraîchir le token automatiquement
@@ -99,12 +109,13 @@ apiClient.interceptors.response.use(
         // Si un refresh est déjà en cours, mettre la requête en attente
         return new Promise((resolve, reject) => {
           failedQueue.push({ resolve, reject });
-        })
-          .then((token) => {
+        }).then(
+          (token) => {
             originalRequest.headers.Authorization = `Bearer ${token}`;
             return apiClient(originalRequest);
-          })
-          .catch((err) => Promise.reject(err));
+          },
+          () => replayAsVisitor(originalRequest)
+        );
       }
 
       originalRequest._retry = true;
@@ -134,11 +145,11 @@ apiClient.interceptors.response.use(
         return apiClient(originalRequest);
       } catch (refreshError) {
         // Refresh échoué → déconnecter
-        processQueue(refreshError, null);
         clearAuthTokens();
+        processQueue(refreshError, null);
         // Déclencher un événement pour que l'AuthContext puisse réagir
         window.dispatchEvent(new CustomEvent("auth:logout"));
-        return Promise.reject(refreshError);
+        return replayAsVisitor(originalRequest);
       } finally {
         isRefreshing = false;
       }

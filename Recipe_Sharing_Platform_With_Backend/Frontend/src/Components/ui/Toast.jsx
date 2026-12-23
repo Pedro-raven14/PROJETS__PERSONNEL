@@ -28,7 +28,7 @@ export function ToastProvider({ children }) {
     <ToastContext.Provider value={{ addToast }}>
       {children}
       {/* Conteneur des toasts */}
-      <div className="fixed bottom-6 right-6 z-50 flex flex-col gap-2">
+      <div role="status" className="toast-container fixed bottom-4 right-4 z-50 flex flex-col gap-2">
         {toasts.map((toast) => (
           <div
             key={toast.id}
@@ -38,7 +38,8 @@ export function ToastProvider({ children }) {
             <span className="text-sm text-gray-800 flex-1">{toast.message}</span>
             <button
               onClick={() => removeToast(toast.id)}
-              className="text-gray-400 hover:text-gray-600"
+              aria-label="Fermer"
+              className="p-1 text-gray-500 hover:text-gray-700 cursor-pointer"
             >
               <X size={14} />
             </button>
@@ -49,6 +50,7 @@ export function ToastProvider({ children }) {
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useToast() {
   const ctx = useContext(ToastContext);
   if (!ctx) throw new Error("useToast doit être utilisé dans ToastProvider");

@@ -20,22 +20,25 @@ export default function StarRating({
     <div className={`flex items-center gap-0.5 ${className}`}>
       {stars.map((star) => {
         const filled = star <= Math.round(rating);
+        const icon = (
+          <Star
+            size={size}
+            className={filled ? "text-orange-400 fill-orange-400" : "text-gray-300 fill-gray-300"}
+          />
+        );
+
+        // Simple affichage : pas besoin de vrais boutons
+        if (!interactive) return <span key={star} aria-hidden="true">{icon}</span>;
+
         return (
           <button
             key={star}
             type="button"
-            onClick={() => interactive && onRate && onRate(star)}
-            className={`${
-              interactive
-                ? "cursor-pointer hover:scale-110 transition-transform"
-                : "cursor-default"
-            }`}
-            disabled={!interactive}
+            onClick={() => onRate?.(star)}
+            className="p-1 cursor-pointer hover:scale-110 transition-transform"
+            aria-label={`Donner ${star} étoile${star > 1 ? "s" : ""}`}
           >
-            <Star
-              size={size}
-              className={filled ? "text-orange-400 fill-orange-400" : "text-gray-300 fill-gray-300"}
-            />
+            {icon}
           </button>
         );
       })}

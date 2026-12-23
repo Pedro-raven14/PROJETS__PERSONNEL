@@ -322,7 +322,10 @@ export function searchAndFilterRecipes({
   }
 
   if (diet && diet !== "") {
-    recipes = recipes.filter((r) => (r.tags || []).includes(diet.toLowerCase()));
+    // Certains tags existent en plusieurs versions (ex. "vegan" = végétalien)
+    const synonyms = { végétalien: ["végétalien", "vegan"], végétarien: ["végétarien", "végétalien", "vegan"] };
+    const wanted = synonyms[diet.toLowerCase()] || [diet.toLowerCase()];
+    recipes = recipes.filter((r) => (r.tags || []).some((t) => wanted.includes(t.toLowerCase())));
   }
 
   // Tri

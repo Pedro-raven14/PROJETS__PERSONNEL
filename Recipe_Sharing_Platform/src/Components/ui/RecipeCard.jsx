@@ -1,9 +1,10 @@
 import { Heart, Clock } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { toggleFavorite, getUserById } from "../../utils/localStorage";
 import StarRating from "./StarRating";
 import Avatar from "./Avatar";
+import { formatDuree } from "../../utils/format";
 import { useState } from "react";
 
 export default function RecipeCard({ recipe, onFavoriteChange }) {
@@ -32,6 +33,9 @@ export default function RecipeCard({ recipe, onFavoriteChange }) {
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       style={{
+        height: "100%",
+        display: "flex",
+        flexDirection: "column",
         backgroundColor: "#fff",
         borderRadius: "1rem",
         overflow: "hidden",
@@ -47,6 +51,7 @@ export default function RecipeCard({ recipe, onFavoriteChange }) {
       <div style={{
         position: "relative",
         height: 192,
+        flexShrink: 0,
         backgroundColor: cardBg,
         display: "flex",
         alignItems: "center",
@@ -81,7 +86,7 @@ export default function RecipeCard({ recipe, onFavoriteChange }) {
           fontSize: "0.75rem", fontWeight: 500, color: "#374151"
         }}>
           <Clock size={11} />
-          {totalTime} min
+          {formatDuree(totalTime)}
         </div>
 
         {/* Bouton favori */}
@@ -89,7 +94,7 @@ export default function RecipeCard({ recipe, onFavoriteChange }) {
           onClick={handleFavorite}
           style={{
             position: "absolute", top: "0.75rem", right: "0.75rem",
-            width: "2rem", height: "2rem",
+            width: "2.5rem", height: "2.5rem",
             backgroundColor: "rgba(255,255,255,0.92)",
             backdropFilter: "blur(4px)",
             borderRadius: "50%",
@@ -98,12 +103,13 @@ export default function RecipeCard({ recipe, onFavoriteChange }) {
             boxShadow: "0 1px 4px rgba(0,0,0,0.1)",
             transition: "transform 0.15s"
           }}
-          aria-label="Favoris"
+          aria-label={isFav ? "Retirer des favoris" : "Ajouter aux favoris"}
+          aria-pressed={isFav}
         >
           <Heart
-            size={15}
+            size={17}
             style={{
-              color: isFav ? "#ef4444" : "#9ca3af",
+              color: isFav ? "#ef4444" : "#6b7280",
               fill: isFav ? "#ef4444" : "transparent"
             }}
           />
@@ -111,7 +117,7 @@ export default function RecipeCard({ recipe, onFavoriteChange }) {
       </div>
 
       {/* Contenu texte */}
-      <div style={{ padding: "1rem" }}>
+      <div style={{ padding: "1rem", flex: 1, display: "flex", flexDirection: "column" }}>
         <h3 style={{
           fontWeight: 600, fontSize: "0.9rem",
           color: "#111827", marginBottom: "0.35rem",
@@ -121,7 +127,13 @@ export default function RecipeCard({ recipe, onFavoriteChange }) {
           WebkitBoxOrient: "vertical",
           overflow: "hidden"
         }}>
-          {recipe.title}
+          <Link
+            to={`/recettes/${recipe.id}`}
+            onClick={(e) => e.stopPropagation()}
+            style={{ color: "inherit", textDecoration: "none" }}
+          >
+            {recipe.title}
+          </Link>
         </h3>
 
         {recipe.description && (
@@ -140,7 +152,7 @@ export default function RecipeCard({ recipe, onFavoriteChange }) {
         {/* Auteur */}
         <div style={{
           display: "flex", alignItems: "center",
-          gap: "0.5rem", marginBottom: "0.625rem"
+          gap: "0.5rem", marginTop: "auto", marginBottom: "0.625rem"
         }}>
           <Avatar user={author} size="xs" />
           <span style={{ fontSize: "0.78rem", color: "#6b7280" }}>

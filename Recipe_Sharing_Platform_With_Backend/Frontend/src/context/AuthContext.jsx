@@ -31,7 +31,7 @@ export function AuthProvider({ children }) {
    * "non connecté" au rechargement de page pendant le chargement.
    */
   const [currentUser, setCurrentUser] = useState(() => getStoredUser());
-  const [loading, setLoading] = useState(false);
+  const [loading] = useState(false);
 
   /**
    * Écouter l'événement global "auth:logout" déclenché par l'intercepteur axios
@@ -110,6 +110,7 @@ export function AuthProvider({ children }) {
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useAuth() {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error("useAuth doit être utilisé dans AuthProvider");

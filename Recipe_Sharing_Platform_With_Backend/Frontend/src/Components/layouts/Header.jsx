@@ -4,6 +4,12 @@ import { Search, PlusCircle, Menu, X, ChevronDown, LogOut, User, BookOpen, Heart
 import { useAuth } from "../../context/AuthContext";
 import Avatar from "../ui/Avatar";
 
+const mobileLink = {
+  display: "flex", alignItems: "center", gap: "0.625rem",
+  padding: "0.75rem 0.25rem", fontSize: "0.95rem", fontWeight: 500,
+  color: "#374151", textDecoration: "none"
+};
+
 export default function Header() {
   const { currentUser, logout } = useAuth();
   const navigate = useNavigate();
@@ -16,12 +22,14 @@ export default function Header() {
     if (searchQuery.trim()) {
       navigate(`/recettes?q=${encodeURIComponent(searchQuery.trim())}`);
       setSearchQuery("");
+      setMobileMenuOpen(false);
     }
   }
 
   async function handleLogout() {
     await logout();
     setUserMenuOpen(false);
+    setMobileMenuOpen(false);
     navigate("/");
   }
 
@@ -51,7 +59,7 @@ export default function Header() {
               fontSize: "1.1rem"
             }}>🍳</div>
             <span style={{
-              fontWeight: 800, color: "#FF6B35",
+              fontWeight: 800, color: "var(--primary-text)",
               fontSize: "1.25rem", letterSpacing: "-0.02em"
             }}>CookShare</span>
           </Link>
@@ -59,15 +67,16 @@ export default function Header() {
           {/* Barre de recherche — desktop */}
           <form onSubmit={handleSearch} style={{ flex: 1, maxWidth: 480, display: "none" }}
             className="md-search">
-            <div style={{ position: "relative" }}>
+            <div style={{ position: "relative", width: "100%" }}>
               <Search size={15} style={{
                 position: "absolute", left: "0.75rem",
                 top: "50%", transform: "translateY(-50%)",
-                color: "#9ca3af"
+                color: "#6b7280"
               }} />
               <input
                 type="text"
                 placeholder="Rechercher une recette..."
+                aria-label="Rechercher une recette"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 style={{
@@ -85,28 +94,38 @@ export default function Header() {
             </div>
           </form>
 
+          {/* Lien vers les recettes — desktop */}
+          <Link to="/recettes" className="header-nav-link" style={{
+            marginRight: "auto", color: "#374151", fontSize: "0.9rem",
+            fontWeight: 600, textDecoration: "none"
+          }}>
+            Recettes
+          </Link>
+
           {/* Actions droite */}
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexShrink: 0 }}>
             {/* Créer recette */}
-            <Link to="/creer-recette" style={{
+            <Link to="/creer-recette" aria-label="Créer une recette" style={{
               display: "flex", alignItems: "center", gap: "0.375rem",
-              backgroundColor: "#FF6B35", color: "white",
+              backgroundColor: "var(--primary-btn)", color: "white",
               padding: "0.5rem 1rem", borderRadius: "9999px",
               fontSize: "0.875rem", fontWeight: 600,
               textDecoration: "none",
               transition: "background-color 0.15s"
             }}
-              onMouseEnter={e => e.currentTarget.style.backgroundColor = "#e55a27"}
-              onMouseLeave={e => e.currentTarget.style.backgroundColor = "#FF6B35"}
+              onMouseEnter={e => e.currentTarget.style.backgroundColor = "var(--primary-btn-hover)"}
+              onMouseLeave={e => e.currentTarget.style.backgroundColor = "var(--primary-btn)"}
             >
               <PlusCircle size={15} />
-              Créer une recette
+              <span className="create-btn-label">Créer une recette</span>
             </Link>
 
             {currentUser ? (
-              <div style={{ position: "relative" }}>
+              <div style={{ position: "relative" }} className="header-auth-links">
                 <button
                   onClick={() => setUserMenuOpen(!userMenuOpen)}
+                  aria-label="Mon compte"
+                  aria-expanded={userMenuOpen}
                   style={{
                     display: "flex", alignItems: "center", gap: "0.375rem",
                     background: "none", border: "none", cursor: "pointer",
@@ -151,7 +170,7 @@ export default function Header() {
                             color: "#374151", textDecoration: "none",
                             transition: "background 0.1s"
                           }}
-                          onMouseEnter={e => { e.currentTarget.style.background = "#fff7ed"; e.currentTarget.style.color = "#FF6B35"; }}
+                          onMouseEnter={e => { e.currentTarget.style.background = "#fff7ed"; e.currentTarget.style.color = "var(--primary-text)"; }}
                           onMouseLeave={e => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "#374151"; }}
                         >
                           {item.icon} {item.label}
@@ -173,7 +192,7 @@ export default function Header() {
                 )}
               </div>
             ) : (
-              <>
+              <div className="header-auth-links" style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                 <Link to="/connexion" style={{
                   color: "#374151", padding: "0.5rem 0.875rem",
                   fontSize: "0.875rem", fontWeight: 500,
@@ -190,12 +209,14 @@ export default function Header() {
                 }}>
                   S'inscrire
                 </Link>
-              </>
+              </div>
             )}
 
             {/* Burger mobile */}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              aria-label="Menu"
+              aria-expanded={mobileMenuOpen}
               style={{
                 background: "none", border: "none", cursor: "pointer",
                 padding: "0.5rem", color: "#6b7280"
@@ -213,11 +234,12 @@ export default function Header() {
             <Search size={15} style={{
               position: "absolute", left: "0.75rem",
               top: "50%", transform: "translateY(-50%)",
-              color: "#9ca3af"
+              color: "#6b7280"
             }} />
             <input
               type="text"
               placeholder="Rechercher une recette..."
+                aria-label="Rechercher une recette"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               style={{
@@ -238,31 +260,40 @@ export default function Header() {
         <div className="animate-fade-in" style={{
           borderTop: "1px solid #f3f4f6",
           backgroundColor: "#fff",
-          padding: "1rem 1.5rem",
-          display: "flex", flexDirection: "column", gap: "0.625rem"
+          padding: "0.75rem 1.5rem 1rem",
+          display: "flex", flexDirection: "column", gap: "0.25rem"
         }}>
-          <Link to="/creer-recette"
-            onClick={() => setMobileMenuOpen(false)}
-            style={{
-              display: "flex", alignItems: "center",
-              justifyContent: "center", gap: "0.5rem",
-              backgroundColor: "#FF6B35", color: "white",
-              padding: "0.625rem", borderRadius: "9999px",
-              fontSize: "0.875rem", fontWeight: 600, textDecoration: "none"
-            }}>
-            <PlusCircle size={15} /> Créer une recette
+          {/* Liens du menu */}
+          <Link to="/recettes" onClick={() => setMobileMenuOpen(false)} style={mobileLink}>
+            <BookOpen size={16} /> Toutes les recettes
           </Link>
+          {currentUser && (
+            <>
+              <Link to={`/profil/${currentUser.username}`} onClick={() => setMobileMenuOpen(false)} style={mobileLink}>
+                <User size={16} /> Mon profil
+              </Link>
+              <Link to="/favoris" onClick={() => setMobileMenuOpen(false)} style={mobileLink}>
+                <Heart size={16} /> Mes favoris
+              </Link>
+              <button onClick={handleLogout} style={{
+                ...mobileLink, color: "#dc2626", background: "none",
+                border: "none", cursor: "pointer", textAlign: "left"
+              }}>
+                <LogOut size={16} /> Se déconnecter
+              </button>
+            </>
+          )}
           {!currentUser && (
             <>
               <Link to="/connexion" onClick={() => setMobileMenuOpen(false)} style={{
-                textAlign: "center", padding: "0.625rem",
+                textAlign: "center", padding: "0.75rem", margin: "0.5rem 0 0.25rem",
                 fontSize: "0.875rem", color: "#374151",
                 border: "1px solid #e5e7eb", borderRadius: "9999px",
                 textDecoration: "none"
               }}>Connexion</Link>
               <Link to="/inscription" onClick={() => setMobileMenuOpen(false)} style={{
                 textAlign: "center", backgroundColor: "#1f2937",
-                color: "white", padding: "0.625rem", borderRadius: "9999px",
+                color: "white", padding: "0.75rem", borderRadius: "9999px",
                 fontSize: "0.875rem", fontWeight: 600, textDecoration: "none"
               }}>S'inscrire</Link>
             </>

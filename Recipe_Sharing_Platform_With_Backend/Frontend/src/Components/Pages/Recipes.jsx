@@ -4,7 +4,8 @@ import { SlidersHorizontal, X, ChevronLeft, ChevronRight } from "lucide-react";
 import { getRecipes, mapPrepTimeFilter } from "../../utils/api";
 import RecipeCard from "../ui/RecipeCard";
 
-const CATEGORIES = ["Petit-déjeuner", "Déjeuner", "Dîner", "Dessert", "Végétalien", "Sans gluten"];
+// Mêmes catégories que dans le formulaire de création
+const CATEGORIES = ["Petit-déjeuner", "Déjeuner", "Dîner", "Dessert", "Collation"];
 const PREP_TIMES = ["Peu importe", "Moins de 15 min", "15 à 30 min", "30 à 60 min", "Plus de 60 min"];
 const DIFFICULTIES = ["Facile", "Moyen", "Difficile"];
 const DIETS = ["Végétarien", "Végétalien", "Sans gluten", "Sans lactose"];
@@ -18,14 +19,14 @@ const SORT_OPTIONS = [
 const PER_PAGE = 9;
 
 export default function RecipesPage() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const query = searchParams.get("q") || "";
   const [recipes, setRecipes] = useState([]);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
   const [loading, setLoading] = useState(true);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
-  const [query, setQuery] = useState(searchParams.get("q") || "");
   const [selCategory, setSelCategory] = useState("");
   const [prepTime, setPrepTime] = useState("Peu importe");
   const [difficulty, setDifficulty] = useState("");
@@ -33,10 +34,17 @@ export default function RecipesPage() {
   const [sortBy, setSortBy] = useState("recent");
   const [page, setPage] = useState(1);
 
-  useEffect(() => {
-    setQuery(searchParams.get("q") || "");
+  // Nouvelle recherche : on revient à la première page
+  const [lastQuery, setLastQuery] = useState(query);
+  if (query !== lastQuery) {
+    setLastQuery(query);
     setPage(1);
-  }, [searchParams]);
+  }
+
+  function goToPage(p) {
+    setPage(p);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
 
   // Un seul useEffect qui charge les recettes à chaque changement de filtre ou de page
   useEffect(() => {
@@ -63,7 +71,7 @@ export default function RecipesPage() {
           setTotal(response.total || 0);
           setTotalPages(response.totalPages || 0);
         }
-      } catch (err) {
+      } catch {
         if (!cancelled) setRecipes([]);
       } finally {
         if (!cancelled) setLoading(false);
@@ -76,13 +84,12 @@ export default function RecipesPage() {
       cancelled = true;
       clearTimeout(timer);
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query, selCategory, prepTime, difficulty, selDiet, sortBy, page]);
 
   const hasFilters = query || selCategory || prepTime !== "Peu importe" || difficulty || selDiet;
 
   function clearFilters() {
-    setQuery(""); setSelCategory(""); setPrepTime("Peu importe");
+    setSearchParams({}); setSelCategory(""); setPrepTime("Peu importe");
     setDifficulty(""); setSelDiet(""); setSortBy("recent");
     setPage(1);
   }
@@ -90,30 +97,31 @@ export default function RecipesPage() {
   // Quand un filtre change (pas page), on revient à la page 1
   // (géré inline dans chaque onChange via setPage(1))
 
-  /* ── Sidebar filtres ── */
-  function Sidebar({ onClose }) {
+  /* ── Filtres (colonne sur desktop, tiroir sur mobile) ── */
+  function renderFilters(inDrawer = false) {
     return (
-      <div style={{
+      <div style={inDrawer ? {} : {
         backgroundColor: "white", borderRadius: "1rem",
         border: "1px solid #e5e7eb", padding: "1.25rem"
       }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "1.25rem" }}>
           <span style={{ fontWeight: 700, fontSize: "0.95rem", color: "#111827", display: "flex", alignItems: "center", gap: "0.4rem" }}>
-            <SlidersHorizontal size={16} style={{ color: "#FF6B35" }} /> Filtres
+            {!inDrawer && <><SlidersHorizontal size={16} style={{ color: "var(--primary-text)" }} /> Filtres</>}
           </span>
           {hasFilters && (
             <button onClick={clearFilters} style={{
               background: "none", border: "none", cursor: "pointer",
-              color: "#FF6B35", fontSize: "0.8rem", fontWeight: 600
+              color: "var(--primary-text)", fontSize: "0.8rem", fontWeight: 600
             }}>Réinitialiser</button>
           )}
         </div>
 
         {/* Catégorie */}
         <FilterGroup title="Catégorie">
+          <RadioItem label="Toutes" checked={!selCategory} onChange={() => { setSelCategory(""); setPage(1); }} name={`cat-${inDrawer}`} />
           {CATEGORIES.map(cat => (
             <RadioItem key={cat} label={cat} checked={selCategory === cat}
-              onChange={() => { setSelCategory(selCategory === cat ? "" : cat); setPage(1); }} name="cat" />
+              onChange={() => { setSelCategory(cat); setPage(1); }} name={`cat-${inDrawer}`} />
           ))}
         </FilterGroup>
 
@@ -121,7 +129,7 @@ export default function RecipesPage() {
         <FilterGroup title="Temps de préparation">
           {PREP_TIMES.map(t => (
             <RadioItem key={t} label={t} checked={prepTime === t}
-              onChange={() => { setPrepTime(t); setPage(1); }} name="time" />
+              onChange={() => { setPrepTime(t); setPage(1); }} name={`time-${inDrawer}`} />
           ))}
         </FilterGroup>
 
@@ -130,10 +138,10 @@ export default function RecipesPage() {
           <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
             {DIFFICULTIES.map(d => (
               <button key={d} onClick={() => { setDifficulty(difficulty === d ? "" : d); setPage(1); }} style={{
-                padding: "0.35rem 0.875rem", borderRadius: "9999px",
+                padding: "0.4rem 0.7rem", borderRadius: "9999px",
                 fontSize: "0.8rem", fontWeight: 500, cursor: "pointer",
                 border: difficulty === d ? "none" : "1px solid #e5e7eb",
-                backgroundColor: difficulty === d ? "#FF6B35" : "#f9fafb",
+                backgroundColor: difficulty === d ? "var(--primary-btn)" : "#f9fafb",
                 color: difficulty === d ? "white" : "#374151",
                 transition: "all 0.15s"
               }}>{d}</button>
@@ -143,20 +151,21 @@ export default function RecipesPage() {
 
         {/* Régimes */}
         <FilterGroup title="Régimes">
+          <RadioItem label="Tous" checked={!selDiet} onChange={() => { setSelDiet(""); setPage(1); }} name={`diet-${inDrawer}`} />
           {DIETS.map(d => (
             <RadioItem key={d} label={d} checked={selDiet === d}
-              onChange={() => { setSelDiet(selDiet === d ? "" : d); setPage(1); }} name="diet" />
+              onChange={() => { setSelDiet(d); setPage(1); }} name={`diet-${inDrawer}`} />
           ))}
         </FilterGroup>
 
-        {onClose && (
-          <button onClick={onClose} style={{
-            width: "100%", backgroundColor: "#FF6B35", color: "white",
+        {inDrawer && (
+          <button onClick={() => setDrawerOpen(false)} style={{
+            width: "100%", backgroundColor: "var(--primary-btn)", color: "white",
             padding: "0.625rem", borderRadius: "9999px", border: "none",
             cursor: "pointer", fontWeight: 700, fontSize: "0.875rem",
             marginTop: "0.5rem"
           }}>
-            Appliquer les filtres
+            Voir les résultats ({total})
           </button>
         )}
       </div>
@@ -184,9 +193,9 @@ export default function RecipesPage() {
               fontSize: "0.85rem", fontWeight: 500
             }}>
               "{query}"
-              <button onClick={() => setQuery("")} style={{
+              <button onClick={() => setSearchParams({})} aria-label="Effacer la recherche" style={{
                 background: "none", border: "none", cursor: "pointer",
-                color: "#c2410c", padding: 0, lineHeight: 1
+                color: "#c2410c", padding: "0.375rem", margin: "-0.375rem", lineHeight: 1
               }}>
                 <X size={12} />
               </button>
@@ -199,10 +208,10 @@ export default function RecipesPage() {
 
         {/* Sidebar desktop */}
         <aside style={{
-          width: "220px", flexShrink: 0,
+          width: "240px", flexShrink: 0,
           display: "none"  /* caché par défaut, visible via media query */
         }} className="desktop-sidebar">
-          <Sidebar />
+          {renderFilters()}
         </aside>
 
         {/* Contenu */}
@@ -211,25 +220,25 @@ export default function RecipesPage() {
           <div style={{
             display: "flex", alignItems: "center",
             justifyContent: "space-between", marginBottom: "1.25rem",
-            flexWrap: "wrap", gap: "0.75rem"
+            flexWrap: "wrap", gap: "0.5rem"
           }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
               {/* Filtres mobile */}
               <button onClick={() => setDrawerOpen(true)} style={{
                 display: "flex", alignItems: "center", gap: "0.375rem",
                 border: "1px solid #e5e7eb", borderRadius: "9999px",
-                padding: "0.4rem 0.875rem", fontSize: "0.85rem",
+                padding: "0.6rem 1rem", fontSize: "0.85rem",
                 background: "white", cursor: "pointer", color: "#374151"
               }} className="mobile-filter-btn">
                 <SlidersHorizontal size={13} /> Filtres
               </button>
               <span style={{ fontSize: "0.875rem", color: "#6b7280" }}>
-                {loading ? "Chargement..." : `Affichage de ${total} recette${total !== 1 ? "s" : ""}`}
+                {loading ? "Chargement..." : `${total} recette${total !== 1 ? "s" : ""}`}
               </span>
             </div>
-            <select value={sortBy} onChange={e => { setSortBy(e.target.value); setPage(1); }} style={{
+            <select aria-label="Trier les recettes" value={sortBy} onChange={e => { setSortBy(e.target.value); setPage(1); }} style={{
               border: "1px solid #e5e7eb", borderRadius: "9999px",
-              padding: "0.4rem 0.875rem", fontSize: "0.85rem",
+              padding: "0.6rem 0.875rem", fontSize: "0.85rem",
               background: "white", cursor: "pointer", color: "#374151",
               fontFamily: "Inter, sans-serif", outline: "none"
             }}>
@@ -241,9 +250,9 @@ export default function RecipesPage() {
 
           {/* Grille */}
           {loading ? (
-            <div style={{
+            <div className="recipe-grid" style={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))",
+              gridTemplateColumns: "repeat(auto-fill, minmax(min(260px, 100%), 1fr))",
               gap: "1.25rem"
             }}>
               {Array.from({ length: 9 }).map((_, i) => (
@@ -258,9 +267,9 @@ export default function RecipesPage() {
               ))}
             </div>
           ) : recipes.length > 0 ? (
-            <div style={{
+            <div className="recipe-grid" style={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))",
+              gridTemplateColumns: "repeat(auto-fill, minmax(min(260px, 100%), 1fr))",
               gap: "1.25rem"
             }}>
               {recipes.map(recipe => (
@@ -275,11 +284,11 @@ export default function RecipesPage() {
               <h3 style={{ fontSize: "1.25rem", fontWeight: 700, color: "#374151", marginBottom: "0.5rem" }}>
                 Aucune recette trouvée
               </h3>
-              <p style={{ color: "#9ca3af", marginBottom: "1rem" }}>
+              <p style={{ color: "#6b7280", marginBottom: "1rem" }}>
                 Essayez de modifier vos filtres ou votre recherche.
               </p>
               <button onClick={clearFilters} style={{
-                backgroundColor: "#FF6B35", color: "white",
+                backgroundColor: "var(--primary-btn)", color: "white",
                 padding: "0.625rem 1.25rem", borderRadius: "9999px",
                 border: "none", cursor: "pointer", fontWeight: 600
               }}>Réinitialiser</button>
@@ -293,20 +302,20 @@ export default function RecipesPage() {
               justifyContent: "center", gap: "0.5rem",
               marginTop: "2.5rem", flexWrap: "wrap"
             }}>
-              <PagBtn onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>
+              <PagBtn onClick={() => goToPage(Math.max(1, page - 1))} disabled={page === 1}>
                 <ChevronLeft size={15} /> Précédent
               </PagBtn>
               {Array.from({ length: totalPages }, (_, i) => i + 1).map(p => (
-                <button key={p} onClick={() => setPage(p)} style={{
+                <button key={p} onClick={() => goToPage(p)} style={{
                   width: 36, height: 36, borderRadius: "50%",
                   border: page === p ? "none" : "1px solid #e5e7eb",
-                  backgroundColor: page === p ? "#FF6B35" : "white",
+                  backgroundColor: page === p ? "var(--primary-btn)" : "white",
                   color: page === p ? "white" : "#374151",
                   fontWeight: page === p ? 700 : 400,
                   cursor: "pointer", fontSize: "0.875rem"
                 }}>{p}</button>
               ))}
-              <PagBtn onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page === totalPages}>
+              <PagBtn onClick={() => goToPage(Math.min(totalPages, page + 1))} disabled={page === totalPages}>
                 Suivant <ChevronRight size={15} />
               </PagBtn>
             </div>
@@ -322,17 +331,17 @@ export default function RecipesPage() {
           }} />
           <div className="animate-fade-in" style={{
             position: "fixed", left: 0, top: 0, bottom: 0,
-            width: "17rem", backgroundColor: "white",
+            width: "min(20rem, 88vw)", backgroundColor: "white",
             zIndex: 50, overflowY: "auto", padding: "1.25rem",
             boxShadow: "4px 0 20px rgba(0,0,0,0.15)"
           }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "1rem" }}>
               <span style={{ fontWeight: 700, fontSize: "1rem" }}>Filtres</span>
-              <button onClick={() => setDrawerOpen(false)} style={{ background: "none", border: "none", cursor: "pointer" }}>
+              <button onClick={() => setDrawerOpen(false)} aria-label="Fermer les filtres" style={{ background: "none", border: "none", cursor: "pointer", padding: "0.5rem", margin: "-0.5rem" }}>
                 <X size={20} />
               </button>
             </div>
-            <Sidebar onClose={() => setDrawerOpen(false)} />
+            {renderFilters(true)}
           </div>
         </>
       )}
@@ -345,7 +354,7 @@ function FilterGroup({ title, children }) {
   return (
     <div style={{ marginBottom: "1.25rem" }}>
       <h3 style={{
-        fontSize: "0.7rem", fontWeight: 700, color: "#9ca3af",
+        fontSize: "0.7rem", fontWeight: 700, color: "#6b7280",
         textTransform: "uppercase", letterSpacing: "0.07em",
         marginBottom: "0.625rem"
       }}>{title}</h3>
@@ -358,10 +367,10 @@ function FilterGroup({ title, children }) {
 
 function RadioItem({ label, checked, onChange, name }) {
   return (
-    <label style={{ display: "flex", alignItems: "center", gap: "0.5rem", cursor: "pointer" }}>
+    <label style={{ display: "flex", alignItems: "center", gap: "0.5rem", cursor: "pointer", padding: "0.2rem 0" }}>
       <input type="radio" name={name} checked={checked} onChange={onChange}
         style={{ accentColor: "#FF6B35", width: 14, height: 14 }} />
-      <span style={{ fontSize: "0.875rem", color: checked ? "#FF6B35" : "#374151", fontWeight: checked ? 500 : 400 }}>
+      <span style={{ fontSize: "0.875rem", color: checked ? "var(--primary-text)" : "#374151", fontWeight: checked ? 500 : 400 }}>
         {label}
       </span>
     </label>
