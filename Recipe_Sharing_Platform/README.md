@@ -1,16 +1,39 @@
-# React + Vite
+# Recipe Sharing Platform (CookShare)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+**En ligne : https://recipe-sharing-pedro.vercel.app**
 
-Currently, two official plugins are available:
+Plateforme de partage de recettes : parcourir, chercher, noter, commenter, mettre en favoris et publier ses propres recettes.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+**Compte de démo** : `amelie@example.com` / `demo1234` (bouton « Remplir automatiquement » sur la page de connexion).
 
-## React Compiler
+> Une version avec API se trouve dans [`Recipe_Sharing_Platform_With_Backend`](../Recipe_Sharing_Platform_With_Backend). Elle n'est pas en ligne.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Fonctionnalités
 
-## Expanding the ESLint configuration
+- Accueil avec filtres par catégorie et recettes tendances
+- Liste des recettes : recherche (titre, ingrédient, tag), filtres par catégorie, temps de préparation et difficulté, tri
+- Détail d'une recette : ingrédients à cocher, étapes, note, commentaires, partage, recettes similaires
+- Favoris
+- Création et modification de recettes (connexion requise), avec photo, ingrédients et étapes dynamiques, brouillon ou publication
+- Profils utilisateurs
+- Inscription et connexion simulées dans le navigateur (Google et Facebook non disponibles)
+- Responsive : menu burger et filtres en tiroir sur mobile
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Stack
+
+React 19, Vite 8, Tailwind CSS 4, React Router 7, lucide-react. Aucun backend : données de démonstration et comptes dans le `localStorage`.
+
+## Lancer en local
+
+Prérequis : Node.js 20 ou plus récent.
+
+```bash
+cd "Recipe_Sharing_Platform"
+npm install
+npm run dev       # http://localhost:5173
+npm run build     # produit dist/
+```
+
+## Déploiement
+
+Site statique hébergé sur Vercel, redéployé automatiquement à chaque push sur `main` qui modifie ce dossier. `vercel.json` redirige toutes les routes vers `index.html` (routage côté client).

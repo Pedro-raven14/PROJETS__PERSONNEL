@@ -1,12 +1,34 @@
-# React + Vite
+# Todo list personnelle
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+**En ligne : https://todo-list-pedro.vercel.app**
 
-Currently, two official plugins are available:
+Une liste de tâches simple : ajouter, cocher, supprimer.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Fonctionnalités
 
-## Expanding the ESLint configuration
+- Ajout d'une tâche (bouton « Ajouter » ou touche Entrée), champ vide refusé
+- Clic sur une tâche pour la marquer comme terminée, ou la remettre à faire
+- Suppression d'une tâche
+- Compteurs de tâches restantes et terminées
+- Message quand la liste est vide
+- Tâches retrouvées après un rechargement de la page
+- Responsive mobile
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Stack
+
+React 19, Vite 6, Tailwind CSS 4, lucide-react. Aucun backend : données dans le `localStorage`.
+
+## Lancer en local
+
+Prérequis : Node.js 20 ou plus récent.
+
+```bash
+cd "todo_list_perso"
+npm install
+npm run dev       # http://localhost:5173
+npm run build     # produit dist/
+```
+
+## Déploiement
+
+Site statique hébergé sur Vercel, redéployé automatiquement à chaque push sur `main` qui modifie ce dossier. `vercel.json` redirige toutes les routes vers `index.html` (routage côté client).

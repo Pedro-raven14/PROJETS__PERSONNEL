@@ -2,7 +2,7 @@
 
 SETICE est une plateforme de suivi pédagogique pour une école. Le **directeur** gère les promotions, les formateurs, les étudiants et les espaces pédagogiques. Le **formateur** publie des travaux dans ses espaces. L'**étudiant** suit ses résultats et son classement, individuel et par équipe.
 
-Pour tester l'application sans rien installer côté serveur, utilisez la version démo : [`SETICE_No_Backend/Frontend/README.md`](../SETICE_No_Backend/Frontend/README.md).
+Pour tester l'application sans rien installer côté serveur, utilisez la version démo : [`SETICE_No_Backend/Frontend/README.md`](../SETICE_No_Backend/Frontend/README.md). Elle est en ligne : https://setice-demo.vercel.app
 
 ## Architecture
 

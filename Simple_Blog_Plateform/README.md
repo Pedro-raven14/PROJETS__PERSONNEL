@@ -1,16 +1,37 @@
-# React + Vite
+# Simple Blog Platform (MyBlog)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+**En ligne : https://simple-blog-pedro.vercel.app**
 
-Currently, two official plugins are available:
+Blog de développeur avec articles, catégories, recherche, commentaires et un espace d'administration.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+**Compte admin de démo** : `admin@myblog.dev` / `admin123` (bouton « Remplir automatiquement » sur la page de connexion).
 
-## React Compiler
+## Fonctionnalités
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- Accueil : articles à la une, catégories, articles récents
+- Pages Catégories et détail d'une catégorie
+- Article : contenu, temps de lecture, partage, commentaires, articles liés
+- Recherche dans les titres, extraits et contenus
+- Page « À propos » et page 404
+- Mode clair / sombre (selon l'appareil, modifiable)
+- **Administration** (`/admin`) : statistiques, création, modification, publication et suppression d'articles, gestion des commentaires
+- Responsive mobile
 
-## Expanding the ESLint configuration
+## Stack
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+React 19, Vite 8, Tailwind CSS 4, React Router 7, lucide-react. Aucun backend : données dans le `localStorage`.
+
+## Lancer en local
+
+Prérequis : Node.js 20 ou plus récent.
+
+```bash
+cd "Simple_Blog_Plateform"
+npm install
+npm run dev       # http://localhost:5173
+npm run build     # produit dist/
+```
+
+## Déploiement
+
+Site statique hébergé sur Vercel, redéployé automatiquement à chaque push sur `main` qui modifie ce dossier. `vercel.json` redirige toutes les routes vers `index.html` (routage côté client).

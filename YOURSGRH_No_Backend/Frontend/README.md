@@ -1,5 +1,7 @@
 # YOURSGRH — démo sans backend
 
+**En ligne : https://yoursgrh-demo.vercel.app**
+
 Application de gestion des ressources humaines (employés, départements, contrats, congés, paie, formations, évaluations, heures supplémentaires, rapports et analyses IA), en **version de démonstration 100 % navigateur**.
 
 Pas de serveur, pas de base de données, aucun appel réseau : toutes les données sont **fictives** et enregistrées dans le `localStorage` du navigateur. Rien n'est envoyé nulle part, et aucun e-mail n'est envoyé.
@@ -69,3 +71,5 @@ Stack : React 19, TypeScript, Vite, Tailwind CSS 4, Radix UI, Recharts.
 ## Déploiement
 
 `vercel.json` redirige toutes les routes vers `index.html` (routage côté client). Sur Vercel : dossier racine `YOURSGRH_No_Backend/Frontend`, framework Vite, commande `npm run build`, sortie `dist`, aucune variable d'environnement.
+
+En ligne : https://yoursgrh-demo.vercel.app. Chaque push sur `main` qui modifie ce dossier redéploie le site automatiquement.

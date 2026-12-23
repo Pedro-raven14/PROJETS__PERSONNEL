@@ -1,5 +1,7 @@
 # SETICE — version démo (sans backend)
 
+**En ligne : https://setice-demo.vercel.app**
+
 SETICE est une plateforme de suivi pédagogique pour une école : un **directeur** gère les promotions, les formateurs, les étudiants et les espaces pédagogiques ; un **formateur** publie des travaux dans ses espaces ; un **étudiant** suit sa progression et son classement.
 
 Cette version fonctionne **entièrement dans le navigateur** : aucune base de données, aucune API, aucune clé à configurer. Elle sert à tester l'application telle quelle.
@@ -66,7 +68,7 @@ Toutes les personnes et adresses e-mail de la démo sont fictives.
 | CRUD promotions, formateurs, étudiants, espaces, travaux | Fonctionnels, persistés dans le navigateur |
 | Classements individuel et par équipe | Calculés à partir des notes fictives (espace « React avancé ») |
 | Envoi des identifiants par e-mail | Simulé : identifiants affichés à l'écran |
-| Tableaux de bord, Profil, Équipe, Recherche | Contenus d'illustration statiques, identiques à la version avec backend |
+| Tableaux de bord, Profil (étudiant), Équipe, Recherche | Contenus d'illustration statiques, identiques à la version avec backend |
 
 Les données restent dans votre navigateur : un autre navigateur ou une navigation privée repart du jeu de données initial.
 
@@ -89,6 +91,8 @@ Autres fichiers propres à la démo : `src/main.tsx` (installation de la fausse 
 ## Déploiement
 
 Le build `dist/` est un site statique. Le fichier `vercel.json` redirige toutes les routes vers `index.html` (routage côté client) : la démo se déploie telle quelle sur Vercel, Netlify ou tout hébergement statique.
+
+En ligne sur Vercel (projet `setice-demo`, dossier racine `SETICE_No_Backend/Frontend`) : https://setice-demo.vercel.app. Chaque push sur `main` qui modifie ce dossier redéploie le site automatiquement.
 
 ## Stack
 

@@ -2,7 +2,7 @@
 
 Plateforme de gestion des ressources humaines : employés, départements et équipes, contrats (PDF signés), congés, heures supplémentaires, paie (fiches PDF), formations, cycles d'évaluation, objectifs, notifications, rapports, et analyses prédictives par IA.
 
-> Une version de démonstration sans backend (données fictives dans le navigateur) se trouve dans [`YOURSGRH_No_Backend/Frontend`](../YOURSGRH_No_Backend/Frontend/README.md).
+> Une version de démonstration sans backend (données fictives dans le navigateur) se trouve dans [`YOURSGRH_No_Backend/Frontend`](../YOURSGRH_No_Backend/Frontend/README.md). Elle est en ligne : https://yoursgrh-demo.vercel.app
 
 ## Architecture
 
