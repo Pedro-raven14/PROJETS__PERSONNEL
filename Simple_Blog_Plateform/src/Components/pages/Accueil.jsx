@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, Sparkles } from "lucide-react";
+import { ArrowDown, Sparkles } from "lucide-react";
 import { useBlog } from "../../context/BlogContext";
 import ArticleCard from "../ui/ArticleCard";
 import Sidebar from "../ui/Sidebar";
@@ -7,23 +7,26 @@ import Sidebar from "../ui/Sidebar";
 export default function Accueil() {
   const { getPublishedArticles } = useBlog();
   const articles = getPublishedArticles();
-  const featured = articles.slice(0, 3);
-  const more = articles.slice(3);
+  const featured = articles.slice(0, 2);
+  const more = articles.slice(2);
 
   return (
     <main>
       {/* ── Hero ─────────────────────────────────────────────────────────────── */}
-      <section className="hero-gradient text-white py-24 px-4">
-        <div className="max-w-6xl mx-auto">
+      <section className="hero-gradient text-white py-16 sm:py-20">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6">
           {/* Badge */}
           {featured[0] && (
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-white/20 text-sm font-medium mb-6 bg-white/5 backdrop-blur-sm">
-              <Sparkles size={14} style={{ color: "var(--color-accent)" }} />
+            <Link
+              to={`/article/${featured[0].slug}`}
+              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-white/20 text-sm font-medium mb-6 bg-white/5 hover:bg-white/15 transition-colors"
+            >
+              <Sparkles size={14} className="shrink-0" style={{ color: "var(--color-accent)" }} />
               <span>Nouveau : {featured[0].title}</span>
-            </div>
+            </Link>
           )}
 
-          <h1 className="text-4xl sm:text-5xl md:text-6xl font-black leading-tight mb-6 max-w-2xl">
+          <h1 className="text-4xl sm:text-5xl md:text-6xl font-black leading-tight mb-6 max-w-3xl text-balance">
             Bienvenue sur mon blog de développeur
           </h1>
           <p className="text-lg text-white/70 mb-8 max-w-xl leading-relaxed">
@@ -32,13 +35,13 @@ export default function Accueil() {
           </p>
 
           <div className="flex flex-wrap gap-3">
-            <Link
-              to="/categories"
+            <a
+              href="#articles"
               className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-semibold text-white transition-opacity hover:opacity-90"
-              style={{ backgroundColor: "var(--color-accent)" }}
+              style={{ backgroundColor: "var(--color-accent-btn)" }}
             >
-              Parcourir les articles <ArrowRight size={16} />
-            </Link>
+              Parcourir les articles <ArrowDown size={16} />
+            </a>
             <Link
               to="/a-propos"
               className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-semibold bg-white/10 hover:bg-white/20 transition-colors border border-white/20 backdrop-blur-sm"
@@ -51,11 +54,11 @@ export default function Accueil() {
 
       {/* ── Contenu principal ─────────────────────────────────────────────────── */}
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12">
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-10">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px] gap-10">
           {/* Articles */}
           <div>
             {/* Articles à la une */}
-            <section className="mb-12">
+            <section id="articles" className="mb-12 scroll-mt-24">
               <div className="flex items-center justify-between mb-6">
                 <div>
                   <h2
@@ -71,14 +74,14 @@ export default function Accueil() {
                 <Link
                   to="/categories"
                   className="hidden sm:inline-flex text-sm font-medium"
-                  style={{ color: "var(--color-accent)" }}
+                  style={{ color: "var(--color-accent-text)" }}
                 >
                   Toutes les catégories →
                 </Link>
               </div>
 
               {featured.length > 0 ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   {featured.map((article) => (
                     <ArticleCard key={article.id} article={article} />
                   ))}
@@ -97,7 +100,7 @@ export default function Accueil() {
                 >
                   Plus d'articles
                 </h2>
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   {more.map((article) => (
                     <ArticleCard key={article.id} article={article} />
                   ))}

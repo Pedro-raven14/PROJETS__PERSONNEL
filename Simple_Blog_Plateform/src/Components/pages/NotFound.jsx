@@ -5,7 +5,7 @@ export default function NotFound() {
     <main className="max-w-xl mx-auto px-4 py-24 text-center">
       <p
         className="text-8xl font-black mb-4"
-        style={{ color: "var(--color-accent)" }}
+        style={{ color: "var(--color-accent-text)" }}
       >
         404
       </p>
@@ -21,7 +21,7 @@ export default function NotFound() {
       <Link
         to="/"
         className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-semibold text-white transition-opacity hover:opacity-90"
-        style={{ backgroundColor: "var(--color-accent)" }}
+        style={{ backgroundColor: "var(--color-accent-btn)" }}
       >
         ← Retour à l'accueil
       </Link>

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { Navigate, useNavigate, Link } from "react-router-dom";
 import {
   LayoutDashboard, FileText, Tag, MessageSquare,
   LogOut, Plus, Pencil, Trash2, Eye, EyeOff,
@@ -30,8 +30,7 @@ export default function AdminDashboard() {
   const [deleteConfirm, setDeleteConfirm] = useState(null);
 
   if (!isAdmin) {
-    navigate("/connexion");
-    return null;
+    return <Navigate to="/connexion" replace />;
   }
 
   function handleLogout() {
@@ -60,34 +59,44 @@ export default function AdminDashboard() {
 
   return (
     <div
-      className="min-h-screen flex"
+      className="min-h-screen flex flex-col md:flex-row"
       style={{ backgroundColor: "var(--color-bg)" }}
     >
       {/* ── Sidebar admin ─────────────────────────────────────────────────────── */}
       <aside
-        className="w-56 shrink-0 min-h-screen flex flex-col sticky top-0 h-screen overflow-y-auto"
+        className="shrink-0 flex flex-col sticky top-0 z-20 md:w-56 md:h-screen md:overflow-y-auto"
         style={{
           backgroundColor: "var(--color-primary)",
         }}
       >
         {/* Logo */}
-        <div className="p-5 flex items-center gap-2 border-b border-white/10">
+        <div className="px-4 py-3 md:p-5 flex items-center gap-2 border-b border-white/10">
           <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center text-white font-bold text-sm">
             M
           </div>
           <span className="font-bold text-white text-sm">MyBlog Admin</span>
+
+          {/* Sur mobile, ces actions remplacent le bas du menu */}
+          <div className="md:hidden ml-auto flex items-center text-white/70">
+            <Link to="/" aria-label="Voir le blog" className="p-3 hover:text-white">
+              <Eye size={18} />
+            </Link>
+            <button onClick={handleLogout} aria-label="Déconnexion" className="p-3 -mr-2 hover:text-white">
+              <LogOut size={18} />
+            </button>
+          </div>
         </div>
 
         {/* Nav */}
-        <nav className="flex-1 p-3 flex flex-col gap-1">
+        <nav className="md:flex-1 p-2 md:p-3 flex md:flex-col gap-1 overflow-x-auto">
           {TABS.map((tab) => (
             <button
               key={tab.id}
               onClick={() => { setActiveTab(tab.id); setEditingArticle(null); }}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-left transition-colors ${
+              className={`md:w-full shrink-0 flex items-center gap-2 md:gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-left cursor-pointer transition-colors ${
                 activeTab === tab.id
                   ? "bg-white/15 text-white"
-                  : "text-white/60 hover:bg-white/8 hover:text-white"
+                  : "text-white/70 hover:bg-white/8 hover:text-white"
               }`}
             >
               {tab.icon}
@@ -97,7 +106,7 @@ export default function AdminDashboard() {
         </nav>
 
         {/* Footer sidebar */}
-        <div className="p-3 border-t border-white/10 flex flex-col gap-2">
+        <div className="hidden md:flex p-3 border-t border-white/10 flex-col gap-2">
           <Link
             to="/"
             className="flex items-center gap-2 px-3 py-2 rounded-lg text-xs text-white/60 hover:text-white hover:bg-white/8 transition-colors"
@@ -116,7 +125,7 @@ export default function AdminDashboard() {
       </aside>
 
       {/* ── Contenu principal ─────────────────────────────────────────────────── */}
-      <main className="flex-1 p-6 sm:p-8 overflow-y-auto">
+      <main className="flex-1 min-w-0 p-4 sm:p-8">
         {editingArticle !== null ? (
           <ArticleForm
             article={editingArticle === "new" ? null : editingArticle}
@@ -131,6 +140,7 @@ export default function AdminDashboard() {
                 publishedCount={publishedCount}
                 draftCount={draftCount}
                 commentsCount={comments.length}
+                onNew={() => setEditingArticle("new")}
                 onEdit={setEditingArticle}
                 onDelete={handleDeleteArticle}
                 onToggleStatus={handleToggleStatus}
@@ -144,6 +154,7 @@ export default function AdminDashboard() {
             {activeTab === "articles" && (
               <ArticlesTab
                 articles={articles}
+                onNew={() => setEditingArticle("new")}
                 onEdit={setEditingArticle}
                 onDelete={handleDeleteArticle}
                 onToggleStatus={handleToggleStatus}
@@ -170,39 +181,46 @@ export default function AdminDashboard() {
         )}
       </main>
 
-      {/* FAB Nouvel article */}
-      {activeTab === "articles" && editingArticle === null && (
-        <button
-          onClick={() => setEditingArticle("new")}
-          className="fixed bottom-8 right-8 flex items-center gap-2 px-5 py-3 rounded-full text-white font-semibold shadow-lg transition-opacity hover:opacity-90 z-10"
-          style={{ backgroundColor: "var(--color-accent)" }}
-        >
-          <Plus size={18} />
-          Nouvel article
-        </button>
-      )}
     </div>
   );
 }
 
+/* ── Bouton Nouvel article ──────────────────────────────────────────────────── */
+function NewArticleButton({ onClick }) {
+  return (
+    <button
+      onClick={onClick}
+      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold text-white cursor-pointer transition-opacity hover:opacity-90"
+      style={{ backgroundColor: "var(--color-accent-btn)" }}
+    >
+      <Plus size={16} />
+      Nouvel article
+    </button>
+  );
+}
+
 /* ── Onglet Tableau de bord ─────────────────────────────────────────────────── */
-function DashboardTab({ articles, publishedCount, draftCount, commentsCount, onEdit, onDelete, onToggleStatus, deleteConfirm, formatDate, getCategoryName }) {
+function DashboardTab({ articles, publishedCount, draftCount, commentsCount, onNew, onEdit, onDelete, onToggleStatus, deleteConfirm, formatDate, getCategoryName }) {
   return (
     <div>
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold" style={{ color: "var(--color-text)" }}>
-          Tableau de bord
-        </h1>
-        <p className="text-sm mt-1" style={{ color: "var(--color-text-muted)" }}>
-          Gérer les articles du blog
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+        <div>
+          <h1 className="text-2xl font-bold" style={{ color: "var(--color-text)" }}>
+            Tableau de bord
+          </h1>
+          <p className="text-sm mt-1" style={{ color: "var(--color-text-muted)" }}>
+            Gérer les articles du blog
+          </p>
+        </div>
+        <NewArticleButton onClick={onNew} />
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-        <StatCard label="ARTICLES TOTAUX" value={articles.length} badge="Articles totaux" color="var(--color-text)" />
-        <StatCard label="PUBLIÉS" value={publishedCount} badge="Publiés" color="var(--color-accent)" />
-        <StatCard label="BROUILLONS" value={draftCount} badge="Brouillons" color="var(--color-text-muted)" />
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-8">
+        <StatCard label="Articles" value={articles.length} color="var(--color-text)" />
+        <StatCard label="Publiés" value={publishedCount} color="var(--color-accent-text)" />
+        <StatCard label="Brouillons" value={draftCount} color="var(--color-text-muted)" />
+        <StatCard label="Commentaires" value={commentsCount} color="var(--color-text)" />
       </div>
 
       {/* Table */}
@@ -220,12 +238,15 @@ function DashboardTab({ articles, publishedCount, draftCount, commentsCount, onE
 }
 
 /* ── Onglet Articles ────────────────────────────────────────────────────────── */
-function ArticlesTab({ articles, onEdit, onDelete, onToggleStatus, deleteConfirm, formatDate, getCategoryName }) {
+function ArticlesTab({ articles, onNew, onEdit, onDelete, onToggleStatus, deleteConfirm, formatDate, getCategoryName }) {
   return (
     <div>
-      <h1 className="text-2xl font-bold mb-6" style={{ color: "var(--color-text)" }}>
-        Articles
-      </h1>
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+        <h1 className="text-2xl font-bold" style={{ color: "var(--color-text)" }}>
+          Articles
+        </h1>
+        <NewArticleButton onClick={onNew} />
+      </div>
       <ArticlesTable
         articles={articles}
         onEdit={onEdit}
@@ -258,7 +279,7 @@ function ArticlesTable({ articles, onEdit, onDelete, onToggleStatus, deleteConfi
         </p>
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full text-sm">
+        <table className="w-full min-w-[680px] text-sm">
           <thead>
             <tr
               className="text-xs uppercase tracking-wide"
@@ -275,7 +296,7 @@ function ArticlesTable({ articles, onEdit, onDelete, onToggleStatus, deleteConfi
             </tr>
           </thead>
           <tbody>
-            {articles
+            {[...articles]
               .sort((a, b) => new Date(b.date) - new Date(a.date))
               .map((article) => (
                 <tr
@@ -284,21 +305,31 @@ function ArticlesTable({ articles, onEdit, onDelete, onToggleStatus, deleteConfi
                   style={{ borderColor: "var(--color-border)" }}
                 >
                   <td className="px-5 py-3.5">
-                    <Link
-                      to={`/article/${article.slug}`}
-                      className="font-medium hover:text-[var(--color-accent)] transition-colors"
-                      style={{ color: "var(--color-text)" }}
-                    >
-                      {article.title}
-                    </Link>
+                    {/* Un brouillon n'a pas de page publique : on ouvre le formulaire */}
+                    {article.status === "published" ? (
+                      <Link
+                        to={`/article/${article.slug}`}
+                        className="font-medium text-[var(--color-text)] hover:text-[var(--color-accent-text)] transition-colors"
+                      >
+                        {article.title}
+                      </Link>
+                    ) : (
+                      <button
+                        onClick={() => onEdit(article)}
+                        className="font-medium text-left cursor-pointer text-[var(--color-text)] hover:text-[var(--color-accent-text)] transition-colors"
+                      >
+                        {article.title}
+                      </button>
+                    )}
                   </td>
                   <td className="px-5 py-3.5">
                     <button
                       onClick={() => onToggleStatus(article)}
-                      className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full transition-opacity hover:opacity-70"
+                      title={article.status === "published" ? "Repasser en brouillon" : "Publier"}
+                      className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full whitespace-nowrap cursor-pointer transition-opacity hover:opacity-70"
                       style={
                         article.status === "published"
-                          ? { backgroundColor: "rgba(46,204,113,0.15)", color: "var(--color-accent)" }
+                          ? { backgroundColor: "rgba(46,204,113,0.15)", color: "var(--color-accent-text)" }
                           : { backgroundColor: "var(--color-bg)", color: "var(--color-text-muted)" }
                       }
                     >
@@ -312,7 +343,7 @@ function ArticlesTable({ articles, onEdit, onDelete, onToggleStatus, deleteConfi
                   <td className="px-5 py-3.5" style={{ color: "var(--color-text-muted)" }}>
                     {getCategoryName(article.categoryId)}
                   </td>
-                  <td className="px-5 py-3.5" style={{ color: "var(--color-text-muted)" }}>
+                  <td className="px-5 py-3.5 whitespace-nowrap" style={{ color: "var(--color-text-muted)" }}>
                     {formatDate(article.date)}
                   </td>
                   <td className="px-5 py-3.5">
@@ -335,7 +366,11 @@ function ArticlesTable({ articles, onEdit, onDelete, onToggleStatus, deleteConfi
                         aria-label={deleteConfirm === article.id ? "Confirmer la suppression" : "Supprimer"}
                         title={deleteConfirm === article.id ? "Cliquer à nouveau pour confirmer" : "Supprimer"}
                       >
-                        <Trash2 size={15} />
+                        {deleteConfirm === article.id ? (
+                          <span className="text-xs font-semibold px-1">Confirmer ?</span>
+                        ) : (
+                          <Trash2 size={15} />
+                        )}
                       </button>
                     </div>
                   </td>
@@ -445,7 +480,7 @@ function CommentsTab({ comments, articles, onDelete }) {
                           sur{" "}
                           <Link
                             to={`/article/${article.slug}`}
-                            className="hover:text-[var(--color-accent)] transition-colors"
+                            className="hover:text-[var(--color-accent-text)] transition-colors"
                           >
                             {article.title}
                           </Link>
@@ -460,8 +495,13 @@ function CommentsTab({ comments, articles, onDelete }) {
                           : "text-red-400 hover:bg-[var(--color-bg)]"
                       }`}
                       title={deleteConfirm === comment.id ? "Confirmer" : "Supprimer"}
+                      aria-label={deleteConfirm === comment.id ? "Confirmer la suppression" : "Supprimer"}
                     >
-                      <Trash2 size={14} />
+                      {deleteConfirm === comment.id ? (
+                        <span className="text-xs font-semibold px-1 whitespace-nowrap">Confirmer ?</span>
+                      ) : (
+                        <Trash2 size={14} />
+                      )}
                     </button>
                   </div>
                   <p className="text-sm" style={{ color: "var(--color-text)" }}>
@@ -478,7 +518,7 @@ function CommentsTab({ comments, articles, onDelete }) {
 }
 
 /* ── Stat Card ──────────────────────────────────────────────────────────────── */
-function StatCard({ label, value, badge, color }) {
+function StatCard({ label, value, color }) {
   return (
     <div
       className="rounded-xl p-5"
@@ -490,15 +530,9 @@ function StatCard({ label, value, badge, color }) {
       <p className="text-xs uppercase tracking-wide mb-2" style={{ color: "var(--color-text-muted)" }}>
         {label}
       </p>
-      <p className="text-4xl font-black mb-3" style={{ color }}>
+      <p className="text-4xl font-black" style={{ color }}>
         {value}
       </p>
-      <span
-        className="text-xs font-semibold px-2.5 py-1 rounded-full"
-        style={{ backgroundColor: "var(--color-bg)", color }}
-      >
-        {badge}
-      </span>
     </div>
   );
 }

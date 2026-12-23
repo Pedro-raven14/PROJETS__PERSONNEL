@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { Navigate, useNavigate, Link } from "react-router-dom";
 import { Mail, Lock, Eye, EyeOff } from "lucide-react";
 import { useBlog } from "../../context/BlogContext";
 
@@ -14,8 +14,7 @@ export default function Connexion() {
 
   // Déjà connecté → redirection
   if (isAdmin) {
-    navigate("/admin");
-    return null;
+    return <Navigate to="/admin" replace />;
   }
 
   function handleSubmit(e) {
@@ -149,7 +148,7 @@ export default function Connexion() {
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2"
+                className="absolute right-1 top-1/2 -translate-y-1/2 p-2 cursor-pointer"
                 style={{ color: "var(--color-text-muted)" }}
                 aria-label={showPassword ? "Masquer" : "Afficher"}
               >
@@ -170,8 +169,7 @@ export default function Connexion() {
         </form>
 
         {/* Liens bas */}
-        <div className="flex items-center justify-between mt-5 text-xs" style={{ color: "var(--color-text-muted)" }}>
-          <span>Mot de passe oublié ?</span>
+        <div className="text-center mt-5 text-sm" style={{ color: "var(--color-text-muted)" }}>
           <Link to="/" className="hover:text-[var(--color-text)] transition-colors">
             ← Retour au blog
           </Link>
@@ -187,6 +185,14 @@ export default function Connexion() {
           }}
         >
           Démo : <strong>admin@myblog.dev</strong> / <strong>admin123</strong>
+          <button
+            type="button"
+            onClick={() => setForm({ email: "admin@myblog.dev", password: "admin123" })}
+            className="block mx-auto mt-2 text-sm font-semibold cursor-pointer hover:underline"
+            style={{ color: "var(--color-accent-text)" }}
+          >
+            Remplir automatiquement
+          </button>
         </div>
       </div>
     </main>

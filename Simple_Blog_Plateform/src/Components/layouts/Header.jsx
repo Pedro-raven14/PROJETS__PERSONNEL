@@ -19,7 +19,7 @@ export default function Header() {
   const navClass = ({ isActive }) =>
     `text-sm font-medium transition-colors duration-200 ${
       isActive
-        ? "text-[var(--color-accent)]"
+        ? "text-[var(--color-accent-text)]"
         : "text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
     }`;
 
@@ -28,6 +28,7 @@ export default function Header() {
     if (searchQuery.trim()) {
       navigate(`/recherche?q=${encodeURIComponent(searchQuery.trim())}`);
       setSearchOpen(false);
+      setMenuOpen(false);
       setSearchQuery("");
     }
   }
@@ -49,7 +50,7 @@ export default function Header() {
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
-          <Link to="/" className="flex items-center gap-2 shrink-0">
+          <Link to="/" className="flex items-center gap-2 md:flex-1">
             <div
               className="w-8 h-8 rounded-lg flex items-center justify-center text-white font-bold text-sm"
               style={{ backgroundColor: "var(--color-primary)" }}
@@ -78,8 +79,8 @@ export default function Header() {
             )}
           </nav>
 
-          {/* Actions */}
-          <div className="flex items-center gap-2">
+          {/* Actions (flex-1 des deux côtés = navigation bien centrée) */}
+          <div className="flex items-center justify-end gap-2 md:flex-1">
             {/* Recherche */}
             {searchOpen ? (
               <form onSubmit={handleSearch} className="hidden md:flex items-center gap-2">
@@ -88,7 +89,9 @@ export default function Header() {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
+                  onKeyDown={(e) => e.key === "Escape" && setSearchOpen(false)}
                   placeholder="Rechercher..."
+                  aria-label="Rechercher un article"
                   className="text-sm px-3 py-1.5 rounded-lg border outline-none transition-colors"
                   style={{
                     backgroundColor: "var(--color-bg)",
@@ -100,6 +103,7 @@ export default function Header() {
                 <button
                   type="button"
                   onClick={() => setSearchOpen(false)}
+                  aria-label="Fermer la recherche"
                   className="p-1.5 rounded-lg hover:bg-[var(--color-bg)] transition-colors"
                   style={{ color: "var(--color-text-muted)" }}
                 >
@@ -155,6 +159,7 @@ export default function Header() {
               className="md:hidden p-2 rounded-lg hover:bg-[var(--color-bg)] transition-colors"
               style={{ color: "var(--color-text)" }}
               aria-label="Menu"
+              aria-expanded={menuOpen}
             >
               {menuOpen ? <X size={20} /> : <Menu size={20} />}
             </button>
@@ -164,17 +169,18 @@ export default function Header() {
         {/* Menu mobile */}
         {menuOpen && (
           <div
-            className="md:hidden border-t py-4 flex flex-col gap-3"
+            className="md:hidden border-t py-4 flex flex-col gap-1"
             style={{ borderColor: "var(--color-border)" }}
           >
             {/* Recherche mobile */}
-            <form onSubmit={handleSearch} className="flex items-center gap-2 px-1">
+            <form onSubmit={handleSearch} className="flex items-center gap-2 mb-2">
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Rechercher..."
-                className="flex-1 text-sm px-3 py-1.5 rounded-lg border outline-none"
+                aria-label="Rechercher un article"
+                className="flex-1 min-w-0 text-base px-3 py-2 rounded-lg border outline-none"
                 style={{
                   backgroundColor: "var(--color-bg)",
                   borderColor: "var(--color-border)",
@@ -183,8 +189,9 @@ export default function Header() {
               />
               <button
                 type="submit"
-                className="p-1.5 rounded-lg"
-                style={{ color: "var(--color-accent)" }}
+                aria-label="Lancer la recherche"
+                className="p-3 rounded-lg"
+                style={{ color: "var(--color-accent-text)" }}
               >
                 <Search size={16} />
               </button>
@@ -195,7 +202,7 @@ export default function Header() {
                 key={link.to}
                 to={link.to}
                 end={link.to === "/"}
-                className={navClass}
+                className={(state) => `${navClass(state)} py-3`}
                 onClick={() => setMenuOpen(false)}
               >
                 {link.label}
@@ -205,7 +212,7 @@ export default function Header() {
             {isAdmin && (
               <NavLink
                 to="/admin"
-                className={navClass}
+                className={(state) => `${navClass(state)} py-3`}
                 onClick={() => setMenuOpen(false)}
               >
                 Admin
@@ -215,7 +222,7 @@ export default function Header() {
             {isAdmin ? (
               <button
                 onClick={() => { handleLogout(); setMenuOpen(false); }}
-                className="text-left text-sm font-medium"
+                className="text-left text-sm font-medium py-3"
                 style={{ color: "var(--color-text-muted)" }}
               >
                 Déconnexion
@@ -223,7 +230,7 @@ export default function Header() {
             ) : (
               <Link
                 to="/connexion"
-                className="inline-flex w-fit text-sm font-semibold px-4 py-2 rounded-lg text-white"
+                className="text-center mt-2 text-sm font-semibold px-4 py-3 rounded-lg text-white"
                 style={{ backgroundColor: "var(--color-primary)" }}
                 onClick={() => setMenuOpen(false)}
               >

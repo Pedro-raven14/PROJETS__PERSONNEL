@@ -15,7 +15,7 @@ export default function CategoryDetail() {
         <h1 className="text-2xl font-bold mb-3" style={{ color: "var(--color-text)" }}>
           Catégorie introuvable
         </h1>
-        <Link to="/categories" style={{ color: "var(--color-accent)" }}>
+        <Link to="/categories" style={{ color: "var(--color-accent-text)" }}>
           ← Retour aux catégories
         </Link>
       </main>
@@ -28,11 +28,11 @@ export default function CategoryDetail() {
     <main className="max-w-6xl mx-auto px-4 sm:px-6 py-12">
       {/* Fil d'Ariane */}
       <nav className="text-sm mb-6 flex items-center gap-2" style={{ color: "var(--color-text-muted)" }}>
-        <Link to="/" className="hover:text-[var(--color-accent)] transition-colors">
+        <Link to="/" className="hover:text-[var(--color-accent-text)] transition-colors">
           Accueil
         </Link>
         <span>/</span>
-        <Link to="/categories" className="hover:text-[var(--color-accent)] transition-colors">
+        <Link to="/categories" className="hover:text-[var(--color-accent-text)] transition-colors">
           Catégories
         </Link>
         <span>/</span>
@@ -50,7 +50,7 @@ export default function CategoryDetail() {
       </div>
 
       {/* Grille + Sidebar */}
-      <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-10">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px] gap-10">
         <div>
           {articles.length > 0 ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
@@ -69,7 +69,7 @@ export default function CategoryDetail() {
               <p className="font-semibold mb-2" style={{ color: "var(--color-text)" }}>
                 Aucun article dans cette catégorie
               </p>
-              <Link to="/categories" style={{ color: "var(--color-accent)" }}>
+              <Link to="/categories" style={{ color: "var(--color-accent-text)" }}>
                 ← Voir toutes les catégories
               </Link>
             </div>

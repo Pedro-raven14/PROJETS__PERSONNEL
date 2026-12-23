@@ -79,8 +79,8 @@ function CategoryCard({ category, count }) {
       </div>
 
       <span
-        className="text-sm font-semibold mt-1"
-        style={{ color: "var(--color-accent)" }}
+        className="text-sm font-semibold mt-auto pt-1"
+        style={{ color: "var(--color-accent-text)" }}
       >
         Voir les articles →
       </span>
