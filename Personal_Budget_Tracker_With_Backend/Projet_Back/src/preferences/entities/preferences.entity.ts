@@ -29,10 +29,10 @@ export class Preferences {
 
   /**
    * Symbole de la devise affichée dans l'UI.
-   * Valeurs acceptées : €, $, £, CHF.
+   * Valeurs acceptées : €, $, £, CHF, CFA.
    */
   @Column({ type: 'varchar', length: 5, default: '€' })
-  devise: '€' | '$' | '£' | 'CHF';
+  devise: '€' | '$' | '£' | 'CHF' | 'CFA';
 
   /**
    * Premier jour de la semaine pour les calendriers et périodes.

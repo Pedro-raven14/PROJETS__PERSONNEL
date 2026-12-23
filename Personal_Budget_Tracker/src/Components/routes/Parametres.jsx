@@ -1,208 +1,115 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useBudget } from '../../context/BudgetContext';
 import { BUDGET_CATEGORIES } from '../../data/categories';
 import CategoryIcon from '../ui/CategoryIcon';
-import { filterByMonth } from '../../utils/formatters';
+import ConfirmModal from '../ui/ConfirmModal';
+import { DEVISES, symboleDevise } from '../../utils/formatters';
 
-// Slider avec barre de progression colorée
-const BudgetSlider = ({ cat, depense, budget, onChange, formatMontant }) => {
-  const pct      = budget > 0 ? Math.min(Math.round((depense / budget) * 100), 100) : 0;
-  const barColor = pct >= 100 ? '#EF4444' : pct >= 80 ? '#F59E0B' : '#0EA5E9';
-  const MAX      = 5000;
+const LigneBudget = ({ cat, budget, devise, onChange }) => {
+  // 5 000 FCFA ne font qu'environ 8 € : le curseur s'adapte à la devise
+  const [max, pas] = devise === 'CFA' ? [1000000, 5000] : [3000, 10];
 
   return (
-    <div className="rounded-2xl bg-white p-5 shadow-sm border border-slate-100">
-      <div className="flex items-center gap-3 mb-3">
-        <CategoryIcon categorieId={cat.id} size="md" />
-        <div className="flex-1 min-w-0">
-          <div className="flex flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between">
-            <span className="font-medium text-slate-800 truncate">{cat.label}</span>
-            <span className="text-xs text-slate-500 shrink-0">
-              {formatMontant(depense)} / {formatMontant(budget)} · {pct}%
-            </span>
-          </div>
-        </div>
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-4 sm:flex-nowrap sm:px-6">
+      <CategoryIcon categorieId={cat.id} size="sm" />
+      <label htmlFor={`budget-${cat.id}`} className="flex-1 text-sm font-medium text-slate-800 sm:w-28 sm:flex-none">{cat.label}</label>
+      <input type="range" min="0" max={Math.max(max, budget)} step={pas} value={budget} aria-label={`Budget ${cat.label}, curseur`}
+        onChange={(e) => onChange(cat.id, Number(e.target.value))} className="order-last w-full sm:order-none sm:w-auto sm:flex-1" />
+      <div className="relative w-32">
+        <input id={`budget-${cat.id}`} type="number" inputMode="decimal" min="0" max="99999999" placeholder="Aucun"
+          value={budget || ''} onChange={(e) => onChange(cat.id, Math.min(Math.max(Number(e.target.value), 0), 99999999))}
+          className="champ pr-12 text-right" />
+        <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-500">{symboleDevise(devise)}</span>
       </div>
-
-      {/* Slider */}
-      <div className="flex items-center gap-3">
-        <input
-          type="range"
-          min="0"
-          max={MAX}
-          step="50"
-          value={budget}
-          onChange={(e) => onChange(cat.id, e.target.value)}
-          className="flex-1 h-2 rounded-lg appearance-none cursor-pointer accent-sky-500"
-        />
-        <input
-          type="number"
-          min="0"
-          max={MAX}
-          step="50"
-          value={budget}
-          onChange={(e) => onChange(cat.id, e.target.value)}
-          className="w-20 rounded-lg border border-slate-200 px-2 py-1.5 text-sm text-center text-slate-700 focus:border-sky-400 focus:outline-none"
-        />
-      </div>
-
-      {/* Barre de progression */}
-      <div className="mt-2 h-1.5 w-full rounded-full bg-slate-100">
-        <div
-          className="h-1.5 rounded-full transition-all"
-          style={{ width: `${pct}%`, backgroundColor: barColor }}
-        />
-      </div>
-    </div>
+    </li>
   );
 };
 
 const Parametres = () => {
   const {
-    budgets, preferences, transactions,
-    mettreAJourBudget, mettreAJourPreferences, formatMontant,
+    budgets, preferences, formatMontant, mettreAJourBudget, mettreAJourPreferences, notifier,
+    reinitialiser, // seulement dans la version sans backend
   } = useBudget();
-  const [saved, setSaved] = useState(false);
+  const [aConfirmer, setAConfirmer] = useState(null); // null | 'demo' | 'vide'
 
-  // Dépenses du mois par catégorie
-  const now   = new Date();
-  const depensesMap = {};
-  filterByMonth(transactions, now.getFullYear(), now.getMonth())
-    .filter((t) => t.type === 'depense')
-    .forEach((t) => { depensesMap[t.categorie] = (depensesMap[t.categorie] ?? 0) + t.montant; });
-
-  const handleBudgetChange = (id, val) => mettreAJourBudget(id, val);
-  const handlePrefChange   = (key, val) => mettreAJourPreferences({ [key]: val });
-
-  const handleSave = () => {
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2500);
-  };
+  const total = BUDGET_CATEGORIES.reduce((s, c) => s + (budgets[c.id] ?? 0), 0);
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC]">
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="page">
+      <div className="mb-8">
+        <h1 className="text-2xl font-bold text-slate-800">Paramètres</h1>
+        <p className="mt-1 text-sm text-slate-600">Vos changements sont enregistrés automatiquement.</p>
+      </div>
 
-        {/* En-tête */}
-        <div className="mb-8">
-          <h1 className="text-2xl font-bold text-slate-800">Paramètres</h1>
-          <p className="mt-1 text-sm text-slate-400">Personnalisez votre expérience Budget Tracker.</p>
-        </div>
-
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
-
-          {/* ── Budgets mensuels ── */}
-          <div className="lg:col-span-2">
-            <h2 className="mb-1 font-semibold text-slate-800">Budget mensuel</h2>
-            <p className="mb-5 text-sm text-slate-400">Définissez une limite pour chaque catégorie.</p>
-            <div className="space-y-4">
-              {BUDGET_CATEGORIES.map((cat) => (
-                <BudgetSlider
-                  key={cat.id}
-                  cat={cat}
-                  depense={depensesMap[cat.id] ?? 0}
-                  budget={budgets[cat.id] ?? 0}
-                  onChange={handleBudgetChange}
-                  formatMontant={formatMontant}
-                />
-              ))}
-            </div>
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
+        {/* ── Budgets ── */}
+        <section className="carte lg:col-span-2">
+          <div className="border-b border-slate-100 px-4 py-4 sm:px-6">
+            <h2 className="font-semibold text-slate-800">Budgets mensuels</h2>
+            <p className="mt-0.5 text-sm text-slate-600">
+              {total > 0 ? `Total : ${formatMontant(total)} par mois` : 'Fixez une limite par catégorie pour suivre vos dépenses.'}
+            </p>
           </div>
+          <ul className="divide-y divide-slate-100">
+            {BUDGET_CATEGORIES.map((cat) => (
+              <LigneBudget key={cat.id} cat={cat} budget={budgets[cat.id] ?? 0} devise={preferences.devise} onChange={mettreAJourBudget} />
+            ))}
+          </ul>
+        </section>
 
+        <div className="space-y-6">
           {/* ── Préférences ── */}
-          <div>
-            <h2 className="mb-1 font-semibold text-slate-800">Préférences</h2>
-            <p className="mb-5 text-sm text-slate-400">Configuration de l'application.</p>
+          <section className="carte space-y-5 p-6">
+            <h2 className="font-semibold text-slate-800">Préférences</h2>
 
-            <div className="rounded-2xl bg-white p-6 shadow-sm border border-slate-100 space-y-6">
+            <div>
+              <label htmlFor="pref-nom" className="etiquette">Votre prénom</label>
+              <input id="pref-nom" type="text" maxLength={100} autoComplete="given-name" className="champ"
+                value={preferences.nom} onChange={(e) => mettreAJourPreferences({ nom: e.target.value })} />
+            </div>
 
-              {/* Nom */}
+            <div>
+              <label htmlFor="pref-devise" className="etiquette">Devise</label>
+              <select id="pref-devise" className="champ" value={preferences.devise} onChange={(e) => mettreAJourPreferences({ devise: e.target.value })}>
+                {DEVISES.map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}
+              </select>
+              <p className="mt-1 text-xs text-slate-500">Change seulement l'affichage : les montants ne sont pas convertis.</p>
+            </div>
+
+            <div className="flex items-center justify-between gap-4">
               <div>
-                <label className="mb-1 block text-sm font-medium text-slate-700">Votre prénom</label>
-                <input
-                  type="text"
-                  value={preferences.nom}
-                  onChange={(e) => handlePrefChange('nom', e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-800 focus:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-100"
-                  placeholder="Votre prénom"
-                />
+                <p id="pref-alertes" className="text-sm font-medium text-slate-700">Alertes de budget</p>
+                <p className="text-xs text-slate-500">Sur le tableau de bord, à partir de 80 % du budget</p>
               </div>
-
-              {/* Devise */}
-              <div>
-                <label className="mb-1 block text-sm font-medium text-slate-700">Devise par défaut</label>
-                <select
-                  value={preferences.devise}
-                  onChange={(e) => handlePrefChange('devise', e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-sky-400 focus:outline-none"
-                >
-                  <option value="€">€ Euro</option>
-                  <option value="$">$ Dollar</option>
-                  <option value="£">£ Livre sterling</option>
-                  <option value="CHF">CHF Franc suisse</option>
-                </select>
-              </div>
-
-              {/* Premier jour */}
-              <div>
-                <label className="mb-2 block text-sm font-medium text-slate-700">Premier jour de la semaine</label>
-                <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1">
-                  {['lundi', 'dimanche'].map((j) => (
-                    <button
-                      key={j}
-                      type="button"
-                      onClick={() => handlePrefChange('premierJour', j)}
-                      className={`rounded-lg py-2 text-sm font-medium capitalize transition ${
-                        preferences.premierJour === j
-                          ? 'bg-white text-sky-600 shadow-sm'
-                          : 'text-slate-500 hover:text-slate-700'
-                      }`}
-                    >
-                      {j.charAt(0).toUpperCase() + j.slice(1)}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Notifications */}
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-slate-700">Notifications</p>
-                  <p className="text-xs text-slate-400">Alertes de dépassement de budget</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handlePrefChange('notifications', !preferences.notifications)}
-                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                    preferences.notifications ? 'bg-sky-500' : 'bg-slate-200'
-                  }`}
-                  role="switch"
-                  aria-checked={preferences.notifications}
-                >
-                  <span
-                    className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-sm transition-transform ${
-                      preferences.notifications ? 'translate-x-6' : 'translate-x-1'
-                    }`}
-                  />
-                </button>
-              </div>
-
-              {/* Bouton sauvegarder */}
-              <button
-                onClick={handleSave}
-                className={`w-full rounded-xl py-2.5 text-sm font-semibold transition ${
-                  saved
-                    ? 'bg-emerald-500 text-white'
-                    : 'bg-sky-500 text-white hover:bg-sky-600'
-                }`}
-              >
-                {saved ? '✓ Sauvegardé !' : 'Sauvegarder les préférences'}
+              <button type="button" role="switch" aria-checked={preferences.notifications} aria-labelledby="pref-alertes"
+                onClick={() => mettreAJourPreferences({ notifications: !preferences.notifications })}
+                className={`relative h-7 w-12 shrink-0 rounded-full ${preferences.notifications ? 'bg-marque' : 'bg-slate-400'}`}>
+                <span className={`absolute left-1 top-1 h-5 w-5 rounded-full bg-white shadow-sm transition-transform ${preferences.notifications ? 'translate-x-5' : ''}`} />
               </button>
             </div>
-          </div>
+          </section>
 
+          {/* ── Données ── */}
+          {reinitialiser && (
+            <section className="carte space-y-3 p-6">
+              <h2 className="font-semibold text-slate-800">Données</h2>
+              <p className="text-sm text-slate-600">Tout est gardé dans ce navigateur, rien n'est envoyé sur Internet.</p>
+              <button type="button" onClick={() => setAConfirmer('demo')} className="btn btn-secondaire w-full">Charger l'exemple</button>
+              <button type="button" onClick={() => setAConfirmer('vide')} className="btn w-full text-red-600 hover:bg-red-50">Tout effacer</button>
+            </section>
+          )}
         </div>
       </div>
+
+      {aConfirmer && (
+        <ConfirmModal
+          titre={aConfirmer === 'demo' ? "Charger l'exemple ?" : 'Tout effacer ?'}
+          texte="Vos transactions et vos budgets actuels seront perdus définitivement."
+          action={aConfirmer === 'demo' ? 'Remplacer mes données' : 'Tout effacer'}
+          onConfirm={() => { reinitialiser(aConfirmer); notifier(aConfirmer === 'demo' ? 'Exemple chargé' : 'Données effacées'); }}
+          onClose={() => setAConfirmer(null)}
+        />
+      )}
     </div>
   );
 };

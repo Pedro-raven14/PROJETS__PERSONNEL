@@ -1,4 +1,3 @@
-import React from 'react';
 import {
   Utensils, Car, Home, ShoppingCart, Gamepad2, Heart, Zap,
   BookOpen, MoreHorizontal, Briefcase, Laptop, TrendingUp, Gift,
@@ -29,7 +28,7 @@ const CategoryIcon = ({ categorieId, size = 'md' }) => {
 
   return (
     <div
-      className={`${s.wrap} ${cat.bgColor} ${cat.textColor} flex items-center justify-center rounded-full flex-shrink-0`}
+      className={`${s.wrap} ${cat.bgColor} ${cat.textColor} flex items-center justify-center rounded-full shrink-0`}
     >
       <Icon className={s.icon} />
     </div>

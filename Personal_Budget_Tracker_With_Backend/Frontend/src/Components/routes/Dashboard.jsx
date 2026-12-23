@@ -1,334 +1,212 @@
-import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ArrowUpRight, ArrowDownRight, Wallet, PiggyBank,
-  TrendingUp, ArrowRight,
+  ArrowUpRight, ArrowDownRight, Wallet, PiggyBank, TrendingUp, TrendingDown, ArrowRight, AlertTriangle, Plus,
 } from 'lucide-react';
 import {
-  AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip,
-  ResponsiveContainer, PieChart, Pie, Cell, Legend,
+  AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell,
 } from 'recharts';
 import { useBudget } from '../../context/BudgetContext';
-import { getCategoryById, BUDGET_CATEGORIES } from '../../data/categories';
+import { BUDGET_CATEGORIES, getCategoryById } from '../../data/categories';
 import CategoryIcon from '../ui/CategoryIcon';
+import ChartTooltip from '../ui/ChartTooltip';
+import {
+  afficherDate, buildMonthlyData, filterByMonth, fmtCourt, lireDate, prevMonth, somme, totalParCategorie,
+} from '../../utils/formatters';
 
-// ── Formatage monétaire ──────────────────────────────────────
-const fmt = (n) =>
-  new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(n);
+const OBJECTIF_EPARGNE = 50; // en % des revenus
 
-// ── Couleurs du donut ────────────────────────────────────────
-const DONUT_COLORS = [
-  '#8B5CF6','#10B981','#0EA5E9','#F59E0B','#EC4899','#EF4444','#6366F1','#F97316',
-];
+const Dashboard = ({ onAjouter }) => {
+  const { transactions, budgets, preferences, formatMontant } = useBudget();
 
-// ── Utilitaire mois ─────────────────────────────────────────
-const MOIS_FR = ['Jan','Fév','Mar','Avr','Mai','Jun','Jul','Aoû','Sep','Oct','Nov','Déc'];
+  const now   = new Date();
+  const annee = now.getFullYear();
+  const mois  = now.getMonth();
 
-const Dashboard = () => {
-  const { transactions, preferences } = useBudget();
+  // ── Chiffres du mois ──────────────────────────────────────
+  const txMois   = filterByMonth(transactions, annee, mois);
+  const revenus  = somme(txMois, 'revenu');
+  const depenses = somme(txMois, 'depense');
+  const solde    = revenus - depenses;
+  const tauxEpargne = revenus > 0 ? Math.max(0, Math.round((solde / revenus) * 100)) : 0;
 
-  const now         = new Date();
-  const anneeActu   = now.getFullYear();
-  const moisActu    = now.getMonth(); // 0-indexed
+  const nbRevenus  = txMois.filter((t) => t.type === 'revenu').length;
+  const nbDepenses = txMois.length - nbRevenus;
 
-  // ── Transactions du mois courant ───────────────────────────
-  const txMois = useMemo(() =>
-    transactions.filter((t) => {
-      const d = new Date(t.date);
-      return d.getFullYear() === anneeActu && d.getMonth() === moisActu;
-    }), [transactions, anneeActu, moisActu]);
+  // ── Comparaison avec le mois dernier ──────────────────────
+  const prec       = prevMonth(annee, mois);
+  const txPrec     = filterByMonth(transactions, prec.annee, prec.mois);
+  const difference = solde - (somme(txPrec, 'revenu') - somme(txPrec, 'depense'));
 
-  // ── KPIs ──────────────────────────────────────────────────
-  const revenusMois  = useMemo(() => txMois.filter((t) => t.type === 'revenu').reduce((s, t) => s + t.montant, 0),  [txMois]);
-  const depensesMois = useMemo(() => txMois.filter((t) => t.type === 'depense').reduce((s, t) => s + t.montant, 0), [txMois]);
-  const soldeMois    = useMemo(() => revenusMois - depensesMois, [revenusMois, depensesMois]);
-  const epargneMois  = soldeMois > 0 ? soldeMois : 0;
-  const tauxEpargne  = revenusMois > 0 ? Math.round((epargneMois / revenusMois) * 100) : 0;
+  // ── Graphiques ────────────────────────────────────────────
+  const courbes = buildMonthlyData(transactions, annee, mois, 6);
 
-  // ── Transactions du mois précédent (pour la tendance) ─────
-  const prevMois  = moisActu === 0 ? 11 : moisActu - 1;
-  const prevAnnee = moisActu === 0 ? anneeActu - 1 : anneeActu;
-  const txPrevMois = useMemo(() =>
-    transactions.filter((t) => {
-      const d = new Date(t.date);
-      return d.getFullYear() === prevAnnee && d.getMonth() === prevMois;
-    }), [transactions, prevMois, prevAnnee]);
-  const soldePrevMois = useMemo(() => {
-    const r = txPrevMois.filter((t) => t.type === 'revenu').reduce((s, t) => s + t.montant, 0);
-    const d = txPrevMois.filter((t) => t.type === 'depense').reduce((s, t) => s + t.montant, 0);
-    return r - d;
-  }, [txPrevMois]);
-  const tendance = soldePrevMois !== 0
-    ? Math.round(((soldeMois - soldePrevMois) / Math.abs(soldePrevMois)) * 100)
-    : 0;
+  const depensesParCat = totalParCategorie(txMois, 'depense');
+  const donut = Object.entries(depensesParCat)
+    .map(([id, montant]) => ({ id, montant, label: getCategoryById(id)?.label ?? id, couleur: getCategoryById(id)?.color }))
+    .sort((a, b) => b.montant - a.montant);
 
-  // ── Graphique courbes 6 derniers mois ─────────────────────
-  const chartCourbes = useMemo(() => {
-    return Array.from({ length: 6 }, (_, i) => {
-      const offset = 5 - i;
-      let m = moisActu - offset;
-      let y = anneeActu;
-      if (m < 0) { m += 12; y -= 1; }
-      const mTx = transactions.filter((t) => {
-        const d = new Date(t.date);
-        return d.getFullYear() === y && d.getMonth() === m;
-      });
-      const revenus  = mTx.filter((t) => t.type === 'revenu').reduce((s, t) => s + t.montant, 0);
-      const depenses = mTx.filter((t) => t.type === 'depense').reduce((s, t) => s + t.montant, 0);
-      return { mois: MOIS_FR[m], revenus, depenses };
-    });
-  }, [transactions, moisActu, anneeActu]);
+  // ── Budgets bientôt atteints ou dépassés ──────────────────
+  const alertes = preferences.notifications
+    ? BUDGET_CATEGORIES
+        .map((c) => ({ ...c, depense: depensesParCat[c.id] ?? 0, budget: budgets[c.id] ?? 0 }))
+        .filter((c) => c.budget > 0 && c.depense >= c.budget * 0.8)
+    : [];
 
-  // ── Donut dépenses par catégorie ──────────────────────────
-  const chartDonut = useMemo(() => {
-    const map = {};
-    txMois.filter((t) => t.type === 'depense').forEach((t) => {
-      map[t.categorie] = (map[t.categorie] ?? 0) + t.montant;
-    });
-    return Object.entries(map)
-      .map(([id, montant]) => ({ id, label: getCategoryById(id)?.label ?? id, montant }))
-      .sort((a, b) => b.montant - a.montant);
-  }, [txMois]);
-
-  // ── 5 dernières transactions ───────────────────────────────
-  const dernieresTransactions = useMemo(() =>
-    [...transactions].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 5),
-    [transactions]);
-
-  const nbRevenusMois = txMois.filter((t) => t.type === 'revenu').length;
-  const nbDepensesMois = txMois.filter((t) => t.type === 'depense').length;
-
-  // ── Tooltip personnalisé courbes ──────────────────────────
-  const TooltipCourbes = ({ active, payload, label }) => {
-    if (!active || !payload?.length) return null;
-    return (
-      <div className="rounded-xl bg-white p-3 shadow-lg border border-slate-100 text-sm">
-        <p className="font-semibold text-slate-700 mb-1">{label}</p>
-        {payload.map((p) => (
-          <p key={p.dataKey} style={{ color: p.color }}>
-            {p.dataKey === 'revenus' ? 'Revenus' : 'Dépenses'} : {fmt(p.value)}
-          </p>
-        ))}
-      </div>
-    );
-  };
+  const recentes = [...transactions].sort((a, b) => lireDate(b.date) - lireDate(a.date)).slice(0, 5);
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC]">
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="page">
+      <div className="mb-6">
+        <h1 className="text-3xl font-bold text-slate-800 wrap-anywhere">Bonjour{preferences.nom.trim() && `, ${preferences.nom}`}</h1>
+        <p className="mt-1 text-slate-600">
+          Voici l'état de vos finances en {now.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}.
+        </p>
+      </div>
 
-        {/* ── Titre ── */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-slate-800">
-            Bonjour, {preferences.nom}
-          </h1>
-          <p className="mt-1 text-slate-500">Voici l'état de vos finances ce mois-ci.</p>
-        </div>
-
-        {/* ── KPI Cards ── */}
-        <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-
-          {/* Solde total */}
-          <div className="rounded-2xl bg-white p-6 shadow-sm border border-slate-100">
-            <div className="flex items-start justify-between">
-              <div>
-                <p className="text-sm text-slate-500">Solde total</p>
-                <p className="mt-1 text-3xl font-bold text-slate-800">{fmt(soldeMois)}</p>
-              </div>
-              <div className="rounded-xl bg-sky-50 p-2.5 text-sky-500">
-                <Wallet className="h-5 w-5" />
-              </div>
-            </div>
-            <p className={`mt-3 flex items-center text-sm font-medium ${tendance >= 0 ? 'text-emerald-500' : 'text-red-500'}`}>
-              <TrendingUp className="mr-1 h-4 w-4" />
-              {tendance >= 0 ? '+' : ''}{tendance}% vs mois dernier
-            </p>
-          </div>
-
-          {/* Revenus */}
-          <div className="rounded-2xl bg-white p-6 shadow-sm border border-slate-100">
-            <div className="flex items-start justify-between">
-              <div>
-                <p className="text-sm text-slate-500">Revenus</p>
-                <p className="mt-1 text-3xl font-bold text-slate-800">{fmt(revenusMois)}</p>
-              </div>
-              <div className="rounded-xl bg-emerald-50 p-2.5 text-emerald-500">
-                <ArrowUpRight className="h-5 w-5" />
-              </div>
-            </div>
-            <p className="mt-3 text-sm text-slate-400">
-              {nbRevenusMois} revenu{nbRevenusMois > 1 ? 's' : ''} ce mois
-            </p>
-          </div>
-
-          {/* Dépenses */}
-          <div className="rounded-2xl bg-white p-6 shadow-sm border border-slate-100">
-            <div className="flex items-start justify-between">
-              <div>
-                <p className="text-sm text-slate-500">Dépenses</p>
-                <p className="mt-1 text-3xl font-bold text-slate-800">{fmt(depensesMois)}</p>
-              </div>
-              <div className="rounded-xl bg-red-50 p-2.5 text-red-500">
-                <ArrowDownRight className="h-5 w-5" />
-              </div>
-            </div>
-            <p className="mt-3 text-sm text-slate-400">
-              {nbDepensesMois} transaction{nbDepensesMois > 1 ? 's' : ''}
-            </p>
-          </div>
-
-          {/* Épargne */}
-          <div className="rounded-2xl bg-white p-6 shadow-sm border border-slate-100">
-            <div className="flex items-start justify-between">
-              <div>
-                <p className="text-sm text-slate-500">Épargne du mois</p>
-                <p className="mt-1 text-3xl font-bold text-slate-800">{fmt(epargneMois)}</p>
-              </div>
-              <div className="rounded-xl bg-violet-50 p-2.5 text-violet-500">
-                <PiggyBank className="h-5 w-5" />
-              </div>
-            </div>
-            <div className="mt-3">
-              <div className="flex justify-between text-xs text-slate-500 mb-1">
-                <span>{tauxEpargne}% de vos revenus</span>
-                <span>Objectif 50%</span>
-              </div>
-              <div className="h-1.5 w-full rounded-full bg-slate-100">
-                <div
-                  className="h-1.5 rounded-full bg-sky-400 transition-all"
-                  style={{ width: `${Math.min(tauxEpargne * 2, 100)}%` }}
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* ── Graphiques ── */}
-        <div className="mb-8 grid grid-cols-1 gap-6 lg:grid-cols-5">
-
-          {/* Courbes 60% */}
-          <div className="col-span-3 rounded-2xl bg-white p-6 shadow-sm border border-slate-100">
-            <h2 className="mb-1 font-semibold text-slate-800">Revenus vs Dépenses</h2>
-            <p className="mb-4 text-xs text-slate-400">6 derniers mois</p>
-            <ResponsiveContainer width="100%" height={220}>
-              <AreaChart data={chartCourbes} margin={{ top: 5, right: 10, left: -10, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="gradRev" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%"  stopColor="#10B981" stopOpacity={0.25} />
-                    <stop offset="95%" stopColor="#10B981" stopOpacity={0}    />
-                  </linearGradient>
-                  <linearGradient id="gradDep" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%"  stopColor="#0EA5E9" stopOpacity={0.20} />
-                    <stop offset="95%" stopColor="#0EA5E9" stopOpacity={0}    />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                <XAxis dataKey="mois" tick={{ fontSize: 12, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
-                <Tooltip content={<TooltipCourbes />} />
-                <Area type="monotone" dataKey="revenus"  stroke="#10B981" strokeWidth={2} fill="url(#gradRev)" />
-                <Area type="monotone" dataKey="depenses" stroke="#0EA5E9" strokeWidth={2} fill="url(#gradDep)" />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-
-          {/* Donut 40% */}
-          <div className="col-span-2 rounded-2xl bg-white p-6 shadow-sm border border-slate-100">
-            <h2 className="mb-1 font-semibold text-slate-800">Dépenses par catégorie</h2>
-            <p className="mb-4 text-xs text-slate-400">Ce mois-ci</p>
-            {chartDonut.length === 0 ? (
-              <div className="flex h-48 items-center justify-center text-sm text-slate-400">
-                Aucune dépense ce mois
-              </div>
-            ) : (
-              <>
-                <ResponsiveContainer width="100%" height={180}>
-                  <PieChart>
-                    <Pie
-                      data={chartDonut}
-                      dataKey="montant"
-                      nameKey="label"
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={50}
-                      outerRadius={80}
-                      paddingAngle={2}
-                    >
-                      {chartDonut.map((entry, i) => (
-                        <Cell key={entry.id} fill={DONUT_COLORS[i % DONUT_COLORS.length]} />
-                      ))}
-                    </Pie>
-                    <Tooltip formatter={(v) => fmt(v)} />
-                  </PieChart>
-                </ResponsiveContainer>
-                <ul className="mt-2 space-y-1">
-                  {chartDonut.slice(0, 5).map((item, i) => (
-                    <li key={item.id} className="flex items-center justify-between text-sm">
-                      <div className="flex items-center gap-2">
-                        <span
-                          className="h-2.5 w-2.5 rounded-full flex-shrink-0"
-                          style={{ backgroundColor: DONUT_COLORS[i % DONUT_COLORS.length] }}
-                        />
-                        <span className="text-slate-600">{item.label}</span>
-                      </div>
-                      <span className="font-medium text-slate-700">{fmt(item.montant)}</span>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            )}
-          </div>
-        </div>
-
-        {/* ── Transactions récentes ── */}
-        <div className="rounded-2xl bg-white shadow-sm border border-slate-100">
-          <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
-            <h2 className="font-semibold text-slate-800">Transactions récentes</h2>
-            <Link
-              to="/transactions"
-              className="flex items-center gap-1 text-sm font-medium text-sky-500 hover:text-sky-600"
-            >
-              Voir toutes <ArrowRight className="h-4 w-4" />
-            </Link>
-          </div>
-          <ul className="divide-y divide-slate-50">
-            {dernieresTransactions.map((t) => {
-              const cat = getCategoryById(t.categorie);
-              const dateStr = new Date(t.date).toLocaleDateString('fr-FR');
-              return (
-                <li key={t.id} className="flex items-center gap-4 px-6 py-4 hover:bg-slate-50 transition">
-                  <CategoryIcon categorieId={t.categorie} size="md" />
-                  <div className="flex-1 min-w-0">
-                    <p className="truncate font-medium text-slate-800">{t.description}</p>
-                    <p className="text-xs text-slate-400">{cat?.label} · {dateStr}</p>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                        t.statut === 'paye'
-                          ? 'bg-emerald-50 text-emerald-600'
-                          : 'bg-amber-50 text-amber-600'
-                      }`}
-                    >
-                      {t.statut === 'paye' ? 'Payé' : 'En attente'}
-                    </span>
-                    <span
-                      className={`font-semibold ${
-                        t.type === 'revenu' ? 'text-emerald-500' : 'text-slate-700'
-                      }`}
-                    >
-                      {t.type === 'revenu' ? '+' : '-'}{fmt(t.montant)}
-                    </span>
-                  </div>
+      {/* ── Alertes de budget ── */}
+      {alertes.length > 0 && (
+        <div className="mb-6 flex gap-3 rounded-2xl border border-orange-200 bg-orange-50 p-4 text-sm text-orange-900">
+          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-orange-600" />
+          <div className="flex-1">
+            <ul className="space-y-1">
+              {alertes.map((c) => (
+                <li key={c.id}>
+                  <strong>{c.label}</strong> : {c.depense > c.budget
+                    ? `budget dépassé de ${formatMontant(c.depense - c.budget)}`
+                    : `il reste ${formatMontant(c.budget - c.depense)} sur ${formatMontant(c.budget)}`}
                 </li>
-              );
-            })}
-          </ul>
+              ))}
+            </ul>
+            <Link to="/categories" className="mt-2 inline-block font-semibold underline">Voir mes budgets</Link>
+          </div>
+        </div>
+      )}
+
+      {/* ── Chiffres clés ── */}
+      <div className="mb-6 grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 xl:grid-cols-4">
+        <Chiffre titre="Solde du mois" valeur={formatMontant(solde)} Icon={Wallet} couleur="bg-sky-50 text-sky-600">
+          {txPrec.length === 0 ? 'Rien le mois dernier pour comparer' : (
+            <span className={`flex items-center gap-1 font-medium ${difference >= 0 ? 'text-emerald-700' : 'text-red-600'}`}>
+              {difference >= 0 ? <TrendingUp className="h-4 w-4 shrink-0" /> : <TrendingDown className="h-4 w-4 shrink-0" />}
+              {difference >= 0 ? '+' : '-'}{formatMontant(Math.abs(difference))} vs mois dernier
+            </span>
+          )}
+        </Chiffre>
+        <Chiffre titre="Revenus" valeur={formatMontant(revenus)} Icon={ArrowUpRight} couleur="bg-emerald-50 text-emerald-600">
+          {nbRevenus} revenu{nbRevenus > 1 ? 's' : ''} ce mois-ci
+        </Chiffre>
+        <Chiffre titre="Dépenses" valeur={formatMontant(depenses)} Icon={ArrowDownRight} couleur="bg-red-50 text-red-600">
+          {nbDepenses} dépense{nbDepenses > 1 ? 's' : ''} ce mois-ci
+        </Chiffre>
+        <Chiffre titre="Taux d'épargne" valeur={`${tauxEpargne} %`} Icon={PiggyBank} couleur="bg-violet-50 text-violet-600">
+          <span className="mb-1.5 block">Objectif : {OBJECTIF_EPARGNE} % des revenus</span>
+          <span className="block h-2 overflow-hidden rounded-full bg-slate-100">
+            <span className="block h-2 rounded-full bg-violet-500" style={{ width: `${Math.min((tauxEpargne / OBJECTIF_EPARGNE) * 100, 100)}%` }} />
+          </span>
+        </Chiffre>
+      </div>
+
+      {/* ── Graphiques ── */}
+      <div className="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-5">
+        <div className="carte p-6 lg:col-span-3">
+          <h2 className="font-semibold text-slate-800">Revenus et dépenses</h2>
+          <p className="mb-4 text-xs text-slate-500">6 derniers mois</p>
+          <ResponsiveContainer width="100%" height={280}>
+            <AreaChart data={courbes} margin={{ top: 5, right: 10, left: 0, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+              <XAxis dataKey="mois" tick={{ fontSize: 12, fill: '#64748b' }} axisLine={false} tickLine={false} />
+              <YAxis width={48} tickFormatter={fmtCourt} tick={{ fontSize: 12, fill: '#64748b' }} axisLine={false} tickLine={false} />
+              <Tooltip content={<ChartTooltip formatMontant={formatMontant} />} />
+              <Legend wrapperStyle={{ fontSize: 13 }} />
+              <Area isAnimationActive={false} type="monotone" dataKey="Revenus"  stroke="#10B981" strokeWidth={2} fill="#10B981" fillOpacity={0.12} />
+              <Area isAnimationActive={false} type="monotone" dataKey="Dépenses" stroke="#EF4444" strokeWidth={2} fill="#EF4444" fillOpacity={0.12} />
+            </AreaChart>
+          </ResponsiveContainer>
         </div>
 
+        <div className="carte p-6 lg:col-span-2">
+          <h2 className="font-semibold text-slate-800">Dépenses par catégorie</h2>
+          <p className="mb-4 text-xs text-slate-500">Ce mois-ci</p>
+          {donut.length === 0 ? (
+            <p className="flex h-48 items-center justify-center text-sm text-slate-500">Aucune dépense ce mois-ci</p>
+          ) : (
+            <>
+              <ResponsiveContainer width="100%" height={170}>
+                <PieChart>
+                  <Pie isAnimationActive={false} data={donut} dataKey="montant" nameKey="label" innerRadius={50} outerRadius={80} paddingAngle={2}>
+                    {donut.map((c) => <Cell key={c.id} fill={c.couleur} />)}
+                  </Pie>
+                  <Tooltip content={<ChartTooltip formatMontant={formatMontant} />} />
+                </PieChart>
+              </ResponsiveContainer>
+              <ul className="mt-2 space-y-1.5">
+                {donut.slice(0, 4).map((c) => (
+                  <li key={c.id} className="flex items-center gap-2 text-sm">
+                    <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: c.couleur }} />
+                    <span className="text-slate-600">{c.label}</span>
+                    <span className="ml-auto font-medium text-slate-800">{formatMontant(c.montant)}</span>
+                  </li>
+                ))}
+              </ul>
+              {donut.length > 4 && (
+                <Link to="/statistiques" className="mt-3 inline-block text-sm font-medium text-marque hover:underline">
+                  Voir les {donut.length} catégories
+                </Link>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* ── Transactions récentes ── */}
+      <div className="carte overflow-hidden">
+        <div className="flex items-center justify-between border-b border-slate-100 px-4 py-4 sm:px-6">
+          <h2 className="font-semibold text-slate-800">Transactions récentes</h2>
+          {recentes.length > 0 && (
+            <Link to="/transactions" className="flex items-center gap-1 text-sm font-medium text-marque hover:underline">
+              Tout voir <ArrowRight className="h-4 w-4" />
+            </Link>
+          )}
+        </div>
+
+        {recentes.length === 0 ? (
+          <div className="px-6 py-12 text-center">
+            <p className="mb-4 text-slate-600">Vous n'avez pas encore de transaction.</p>
+            <button type="button" onClick={onAjouter} className="btn btn-principal"><Plus className="h-4 w-4" /> Ajouter la première</button>
+          </div>
+        ) : (
+          <ul className="divide-y divide-slate-100">
+            {recentes.map((t) => (
+              <li key={t.id} className="flex items-center gap-3 px-4 py-3.5 sm:gap-4 sm:px-6">
+                <CategoryIcon categorieId={t.categorie} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-medium text-slate-800">{t.description}</p>
+                  <p className="text-xs text-slate-500">{getCategoryById(t.categorie)?.label} · {afficherDate(t.date)}</p>
+                </div>
+                <div className="shrink-0 text-right">
+                  <p className={`font-semibold ${t.type === 'revenu' ? 'text-emerald-700' : 'text-slate-800'}`}>
+                    {t.type === 'revenu' ? '+' : '-'}{formatMontant(t.montant)}
+                  </p>
+                  {t.statut === 'en_attente' && <p className="text-xs font-medium text-amber-700">En attente</p>}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </div>
   );
 };
+
+const Chiffre = ({ titre, valeur, Icon, couleur, children }) => (
+  <div className="carte p-5">
+    <div className="flex items-start justify-between gap-2">
+      <p className="text-sm text-slate-600">{titre}</p>
+      <span className={`rounded-xl p-2 ${couleur}`}><Icon className="h-5 w-5" /></span>
+    </div>
+    <p className="text-2xl font-bold text-slate-800">{valeur}</p>
+    <div className="mt-2 text-sm text-slate-500">{children}</div>
+  </div>
+);
 
 export default Dashboard;

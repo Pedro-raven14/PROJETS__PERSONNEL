@@ -1,6 +1,32 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 @import "tailwindcss";
 
+/* Bleu du site, un peu plus foncé que sky-500 pour que le texte blanc soit lisible */
+@theme {
+  --color-marque: #0277b0;
+  --color-marque-fonce: #02608f;
+}
+
+@layer base {
+  button:not(:disabled) { cursor: pointer; }
+}
+
+/* ── Classes réutilisées partout ───────────────────────────── */
+@layer components {
+  .page     { @apply mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8; }
+  .carte    { @apply rounded-2xl border border-slate-100 bg-white shadow-sm; }
+  .champ    { @apply w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-800 placeholder-slate-500 focus:border-marque focus:outline-none focus:ring-2 focus:ring-sky-100 sm:text-sm; }
+  .etiquette{ @apply mb-1 block text-sm font-medium text-slate-700; }
+  .erreur   { @apply mt-1 text-xs text-red-600; }
+  .btn      { @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold disabled:opacity-60; }
+  .btn-principal  { @apply bg-marque text-white shadow-sm hover:bg-marque-fonce; }
+  .btn-secondaire { @apply border border-slate-300 bg-white text-slate-700 hover:bg-slate-50; }
+  .btn-danger     { @apply bg-red-600 text-white hover:bg-red-700; }
+  .btn-icone      { @apply flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800; }
+}
+
+:focus-visible { outline: 2px solid var(--color-marque); outline-offset: 2px; }
+
 /* ── Typographie de base ───────────────────────────────────── */
 
 :root {
@@ -26,40 +52,36 @@ input[type='range'] {
   appearance: none;
   height: 6px;
   border-radius: 999px;
-  background: #e2e8f0;
-  outline: none;
+  background: #cbd5e1;
+  cursor: pointer;
 }
 input[type='range']::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 18px;
-  height: 18px;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
-  background: #0EA5E9;
+  background: var(--color-marque);
   cursor: pointer;
   border: 2px solid white;
   box-shadow: 0 1px 4px rgba(0,0,0,0.2);
   transition: background 0.15s;
 }
-input[type='range']::-webkit-slider-thumb:hover { background: #0284C7; }
+input[type='range']::-webkit-slider-thumb:hover { background: var(--color-marque-fonce); }
 input[type='range']::-moz-range-thumb {
-  width: 18px;
-  height: 18px;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
-  background: #0EA5E9;
+  background: var(--color-marque);
   cursor: pointer;
   border: 2px solid white;
   box-shadow: 0 1px 4px rgba(0,0,0,0.2);
 }
 
-/* ── Transitions globales ──────────────────────────────────── */
-*, *::before, *::after {
-  transition-property: color, background-color, border-color, opacity, box-shadow, transform;
-  transition-duration: 150ms;
-  transition-timing-function: ease;
+/* ── Transitions ───────────────────────────────────────────── */
+a, button, input, select, textarea {
+  transition: color 150ms, background-color 150ms, border-color 150ms, box-shadow 150ms;
 }
-
-/* Éviter que les transitions s'appliquent aux éléments non-interactifs */
-svg *, path, rect, circle, line, polyline, polygon {
-  transition: none;
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation-duration: 0.01ms !important; }
 }

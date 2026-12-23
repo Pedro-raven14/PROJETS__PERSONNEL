@@ -7,7 +7,7 @@ export const CATEGORIES = [
   { id: 'shopping',      label: 'Shopping',     type: 'depense',  icon: 'ShoppingCart', color: '#F59E0B', bgColor: 'bg-amber-100',      textColor: 'text-amber-600'   },
   { id: 'loisirs',       label: 'Loisirs',      type: 'depense',  icon: 'Gamepad2',     color: '#EC4899', bgColor: 'bg-pink-100',       textColor: 'text-pink-600'    },
   { id: 'sante',         label: 'Santé',        type: 'depense',  icon: 'Heart',        color: '#EF4444', bgColor: 'bg-red-100',        textColor: 'text-red-600'     },
-  { id: 'factures',      label: 'Factures',     type: 'depense',  icon: 'Zap',          color: '#F59E0B', bgColor: 'bg-yellow-100',     textColor: 'text-yellow-600'  },
+  { id: 'factures',      label: 'Factures',     type: 'depense',  icon: 'Zap',          color: '#84CC16', bgColor: 'bg-lime-100',       textColor: 'text-lime-700'  },
   { id: 'education',     label: 'Éducation',    type: 'depense',  icon: 'BookOpen',     color: '#6366F1', bgColor: 'bg-indigo-100',     textColor: 'text-indigo-600'  },
   { id: 'autre_depense', label: 'Autre',        type: 'depense',  icon: 'MoreHorizontal',color: '#64748B',bgColor: 'bg-slate-100',      textColor: 'text-slate-600'   },
   // Revenus

@@ -20,6 +20,10 @@ export default defineConfig([
       globals: globals.browser,
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
+    rules: {
+      // ESLint 9 ne voit pas les composants utilisés dans le JSX
+      'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z]', argsIgnorePattern: '^[A-Z]' }],
+    },
   },
 
   // ── Fichiers TS / TSX ────────────────────────────────────────────────────
