@@ -1,102 +1,136 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Check, Copy, Eraser, Undo2 } from "lucide-react";
 import Compteurs from "./Compteurs";
 import DensiteMots from "./DensiteMots";
 
-const Corps = () => {
-  const [texte, setTexte] = useState("");
-  const [espace, setEspace] = useState(true);
-  const [copie, setCopie] = useState(false);
+const CLE_SAUVEGARDE = "compteur-de-texte";
 
-  const change = () => {
-    setEspace(!espace);
+const EXEMPLE = `Ce matin, le chat du voisin est entré dans la cuisine. Il a regardé le gâteau, puis il m'a regardé. Que voulait ce chat ?
+
+J'ai caché le gâteau dans le placard. Le chat a attendu devant le placard toute la journée !`;
+
+// Le localStorage peut être bloqué (navigation privée), d'où les try / catch
+const lireSauvegarde = () => {
+  try {
+    return localStorage.getItem(CLE_SAUVEGARDE) || "";
+  } catch {
+    return "";
+  }
+};
+
+const Corps = () => {
+  const [texte, setTexte] = useState(lireSauvegarde);
+  const [texteEfface, setTexteEfface] = useState("");
+  const [avecEspaces, setAvecEspaces] = useState(true);
+  const [message, setMessage] = useState("");
+  const zoneTexte = useRef(null);
+
+  // Garde le texte même si on ferme la page par erreur
+  useEffect(() => {
+    try {
+      localStorage.setItem(CLE_SAUVEGARDE, texte);
+    } catch {
+      // Tant pis, l'application marche aussi sans sauvegarde
+    }
+  }, [texte]);
+
+  // Le message de copie disparaît au bout de 2 secondes
+  useEffect(() => {
+    if (!message) return;
+    const minuteur = setTimeout(() => setMessage(""), 2000);
+    return () => clearTimeout(minuteur);
+  }, [message]);
+
+  const changerTexte = (nouveauTexte) => {
+    setTexte(nouveauTexte);
+    setTexteEfface("");
   };
-  const add = (e) => {
-    setTexte(e.target.value);
-  };
-  const efface = () => {
+
+  const effacer = () => {
+    setTexteEfface(texte);
     setTexte("");
+    zoneTexte.current.focus();
   };
+
+  const remplir = (nouveauTexte) => {
+    changerTexte(nouveauTexte);
+    zoneTexte.current.focus();
+  };
+
   const copier = async () => {
-    if (!texte) return;
     try {
       await navigator.clipboard.writeText(texte);
-      setCopie(true);
-      setTimeout(() => setCopie(false), 2000);
+      setMessage("Copié !");
     } catch {
-      // Fallback pour les navigateurs sans API Clipboard
-      const el = document.getElementById("textarea-input");
-      el.select();
-      document.execCommand("copy");
-      setCopie(true);
-      setTimeout(() => setCopie(false), 2000);
+      // Le navigateur refuse la copie : on sélectionne le texte à la place
+      zoneTexte.current.select();
+      setMessage("Fais Ctrl + C");
     }
   };
 
   return (
-    <div>
-      <div className="mt-10 px-4">
-        <h1 className="text-center font-bold text-2xl sm:text-[40px]">
-          Analyse ton texte <br />
-          en temps réel.
-        </h1>
-      </div>
-      <div className="px-4">
-        {/* Zone textarea + boutons : colonne sur mobile, ligne sur sm+ */}
-        <div className="mt-10 flex flex-col sm:flex-row items-stretch sm:items-start gap-4">
-          <div className="flex-1">
-            <label htmlFor="textarea-input" className="sr-only">
-              Votre texte à analyser
-            </label>
-            <textarea
-              id="textarea-input"
-              value={texte}
-              onChange={add}
-              rows="6"
-              className="box w-full resize-y"
-              placeholder="Entrer votre texte ici"
-            ></textarea>
-          </div>
+    <main className="mt-6">
+      <div className="grid gap-6 lg:grid-cols-[1fr_320px] items-start">
+        <div className="feuille">
+          <label htmlFor="texte" className="sr-only">
+            Ton texte
+          </label>
+          <textarea
+            id="texte"
+            ref={zoneTexte}
+            className="lignes"
+            value={texte}
+            onChange={(e) => changerTexte(e.target.value)}
+            placeholder="Commence à écrire ici…"
+          />
 
-          {/* Boutons d'action */}
-          <div className="flex sm:flex-col flex-row gap-3">
-            <button
-              onClick={copier}
-              disabled={!texte}
-              className="boxi btn btn-info text-white font-bold text-[15px] flex-1 sm:flex-none disabled:opacity-40 disabled:cursor-not-allowed"
-              aria-label="Copier le texte dans le presse-papiers"
-            >
-              {copie ? "✓ Copié !" : "Copier le texte"}
-            </button>
-            <button
-              onClick={efface}
-              className="boxi btn btn-error text-white font-bold text-[15px] flex-1 sm:flex-none"
-              aria-label="Effacer le texte saisi"
-            >
-              Effacer le texte
-            </button>
-          </div>
-        </div>
-
-        <div className="mt-2 flex">
-          <div className="flex gap-3.5 items-center">
-            <input
-              type="checkbox"
-              id="toggle-espace"
-              checked={!espace}
-              onChange={change}
-            />
-            <label htmlFor="toggle-espace" className="font-bold cursor-pointer">
-              {espace
-                ? "Cocher pour exclure les espaces"
-                : "Décocher pour inclure les espaces"}
-            </label>
+          <div className="actions">
+            {texte ? (
+              <>
+                <button className="bouton bouton-plein" onClick={copier}>
+                  {message === "Copié !" ? <Check size={18} /> : <Copy size={18} />}
+                  {message || "Copier"}
+                </button>
+                <button className="bouton" onClick={effacer}>
+                  <Eraser size={18} />
+                  Effacer
+                </button>
+              </>
+            ) : (
+              <>
+                {texteEfface && (
+                  <button
+                    className="bouton bouton-plein"
+                    onClick={() => remplir(texteEfface)}
+                  >
+                    <Undo2 size={18} />
+                    Récupérer mon texte
+                  </button>
+                )}
+                <button className="bouton" onClick={() => remplir(EXEMPLE)}>
+                  Essayer avec un exemple
+                </button>
+              </>
+            )}
+            <span className="sr-only" role="status">
+              {message}
+            </span>
           </div>
         </div>
 
-        <Compteurs espace={espace} texte={texte} />
-        <DensiteMots texte={texte} />
+        <Compteurs
+          texte={texte}
+          avecEspaces={avecEspaces}
+          changerEspaces={() => setAvecEspaces(!avecEspaces)}
+        />
       </div>
-    </div>
+
+      <p className="discret mt-3">
+        Ton texte reste dans ce navigateur, il n'est envoyé nulle part.
+      </p>
+
+      <DensiteMots texte={texte} />
+    </main>
   );
 };
 

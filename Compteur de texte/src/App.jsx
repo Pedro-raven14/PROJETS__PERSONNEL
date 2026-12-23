@@ -1,14 +1,13 @@
-import Header from './components/Header'
-import Corps from './components/Corps'
-
+import Header from "./components/Header";
+import Corps from "./components/Corps";
 
 function App() {
   return (
-    <>
-      <Header/>
-      <Corps/>
-    </>
-  )
+    <div className="page">
+      <Header />
+      <Corps />
+    </div>
+  );
 }
 
-export default App
+export default App;

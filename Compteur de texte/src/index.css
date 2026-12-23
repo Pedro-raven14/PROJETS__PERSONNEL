@@ -1,145 +1,241 @@
 @import "tailwindcss";
-@plugin "daisyui" {
-  themes: all;
-}
 
+/* Couleurs : le cahier (mode clair) */
 :root {
-  font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
-  line-height: 1.5;
-  font-weight: 400;
-
-  color-scheme: light dark;
-  color: rgba(255, 255, 255, 0.87);
-  background-color: #141414;
-
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  color-scheme: light;
+  --fond: #dfe7f5;
+  --feuille: #ffffff;
+  --encre: #1b2a5c;
+  --discret: #4f5d88;
+  --ligne: #cdd7ef;
+  --marge: #e0455a;
+  --bouton: #1f3a8a;
+  --bouton-texte: #ffffff;
+  --police-main: "Patrick Hand", "Comic Sans MS", cursive;
 }
 
-#root {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 1rem;
-}
-
-@media (min-width: 640px) {
-  #root {
-    padding: 2rem;
+/* Couleurs : l'ardoise (mode sombre) */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --fond: #18211f;
+    --feuille: #22302c;
+    --encre: #eef3ee;
+    --discret: #a9bab2;
+    --ligne: #33453f;
+    --marge: #d9707e;
+    --bouton: #f3dd7a;
+    --bouton-texte: #22302c;
   }
-}
-
-.box {
-  background-color: #171717;
-  border-radius: 8px;
-  border: 1px solid #272727;
-  padding: 16px;
-}
-
-.boxi {
-  border-radius: 8px;
-  border: 1px solid #272727;
-  padding: 16px;
-}
-
-@media (min-width: 640px) {
-  .box,
-  .boxi {
-    padding: 24px;
-  }
-}
-
-.color-primary {
-  color: rgba(59, 121, 246, 1);
-}
-
-.color-gray {
-  color: #888;
-}
-
-/* Label visually hidden mais accessible aux lecteurs d'écran */
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border-width: 0;
-}
-
-a {
-  font-weight: 500;
-  color: rgba(59, 121, 246, 1);
-  text-decoration: inherit;
-}
-a:hover {
-  color: #535bf2;
 }
 
 body {
-  margin: 0;
   min-width: 320px;
   min-height: 100vh;
+  background-color: var(--fond);
+  color: var(--encre);
+  font-family: system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  line-height: 1.5;
 }
 
-h1 {
-  line-height: 1.4;
-  margin: 0;
+.page {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
 }
 
-h2 {
-  font-size: 1.2em;
-  line-height: 1.6;
-  margin: 0;
+.titre {
+  font-family: var(--police-main);
+  font-size: 2.75rem;
+  line-height: 1.1;
 }
 
-ul,
-li {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.sous-titre {
+  font-family: var(--police-main);
+  font-size: 1.75rem;
+  line-height: 1.2;
 }
 
-button {
-  border-radius: 8px;
-  border: 1px solid transparent;
-  padding: 0.6em 1.2em;
-  font-size: 1em;
-  font-weight: 500;
-  font-family: inherit;
-  background-color: #1a1a1a;
+.discret {
+  color: var(--discret);
+  font-size: 0.875rem;
+}
+
+/* La feuille de cahier */
+.feuille {
+  background-color: var(--feuille);
+  border: 1px solid var(--ligne);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.feuille:focus-within {
+  border-color: var(--bouton);
+}
+
+/* Une ligne du cahier = 32px, comme la hauteur d'une ligne de texte */
+.lignes {
+  display: block;
+  width: 100%;
+  height: 320px;
+  min-height: 160px;
+  resize: vertical;
+  outline: none;
+  padding: 32px 16px 0 56px;
+  font-size: 1.125rem;
+  line-height: 32px;
+  background-image:
+    linear-gradient(
+      to right,
+      transparent 40px,
+      var(--marge) 40px,
+      var(--marge) 42px,
+      transparent 42px
+    ),
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent 31px,
+      var(--ligne) 31px,
+      var(--ligne) 32px
+    );
+  /* Les lignes défilent avec le texte */
+  background-attachment: local;
+}
+
+.lignes::placeholder {
+  color: var(--discret);
+  opacity: 1;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px;
+  border-top: 1px solid var(--ligne);
+}
+
+.bouton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 2px solid var(--bouton);
+  border-radius: 4px;
+  font-weight: 600;
   cursor: pointer;
-  transition: border-color 0.25s;
+}
+
+.bouton:hover {
+  background-color: var(--fond);
+}
+
+.bouton-plein,
+.bouton-plein:hover {
+  background-color: var(--bouton);
+  color: var(--bouton-texte);
+}
+
+.bouton-plein:hover {
+  opacity: 0.9;
+}
+
+.bouton:focus-visible,
+.case input:focus-visible {
+  outline: 3px solid var(--marge);
+  outline-offset: 2px;
+}
+
+/* Les post-it : toujours clairs, donc texte toujours foncé */
+.postit {
+  padding: 10px 14px 12px;
+  color: #1b2a5c;
+}
+
+.postit-valeur {
+  font-family: var(--police-main);
+  font-size: 2.5rem;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.jaune { background-color: #ffe27a; }
+.rose { background-color: #ffb8d2; }
+.turquoise { background-color: #93e3d6; }
+.bleu { background-color: #a9d3ff; }
+.vert { background-color: #b9e59a; }
+
+.case {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 10px;
+  min-height: 44px;
+  margin-top: 8px;
+  cursor: pointer;
 }
 
-button:hover {
-  background-color: rgba(59, 121, 246, 0.15);
-  border-color: rgba(59, 121, 246, 0.25);
+.case input {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  accent-color: var(--bouton);
 }
 
-button:focus,
-button:focus-visible,
-a:focus,
-a:focus-visible {
-  outline: 4px auto rgba(59, 121, 246, 0.25);
+/* Les mots les plus utilisés */
+.ligne-mot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 16px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--ligne);
 }
 
-@media (prefers-color-scheme: light) {
-  :root {
-    color: #213547;
-    background-color: #ffffff;
+.mot {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.chiffres {
+  font-variant-numeric: tabular-nums;
+}
+
+.barre {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  height: 10px;
+  background-color: var(--feuille);
+}
+
+.barre-remplie {
+  display: block;
+  height: 100%;
+  background-color: var(--marge);
+}
+
+@media (min-width: 640px) {
+  .page {
+    padding: 40px 32px 64px;
   }
-  a:hover {
-    color: #747bff;
+
+  .titre {
+    font-size: 3.5rem;
   }
-  button {
-    background-color: #f9f9f9;
+
+  .lignes {
+    height: 416px;
+    padding-left: 88px;
+    background-position: 32px 0, 0 0;
+  }
+
+  .ligne-mot {
+    grid-template-columns: 180px 1fr 130px;
+  }
+
+  .barre {
+    grid-row: auto;
+    grid-column: auto;
   }
 }

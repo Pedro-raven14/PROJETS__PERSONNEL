@@ -1,17 +1,11 @@
-import { Construction } from "lucide-react";
-
 const Header = () => {
   return (
-    <div>
-      <div>
-        <div className="flex items-center gap-5">
-          <Construction />
-          <p className="font-bold text-[25px] font-serif">
-            Compteur de lettres
-          </p>
-        </div>
-      </div>
-    </div>
+    <header>
+      <h1 className="titre">Compteur de texte</h1>
+      <p className="mt-1">
+        Écris ou colle ton texte, tout se compte pendant que tu tapes.
+      </p>
+    </header>
   );
 };
 
