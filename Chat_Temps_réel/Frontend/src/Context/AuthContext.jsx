@@ -48,7 +48,7 @@ export const AuthProvider = ({ children }) => {
       setUser(data.user);
       return { success: true };
     } catch (err) {
-      const msg = err.response?.data?.message || 'Erreur lors de l\'inscription.';
+      const msg = err.response?.data?.message || 'Le serveur ne répond pas. Réessayez dans un instant.';
       // NestJS peut retourner un tableau de messages de validation
       const errorMsg = Array.isArray(msg) ? msg[0] : msg;
       setError(errorMsg);
@@ -69,7 +69,7 @@ export const AuthProvider = ({ children }) => {
       setUser(data.user);
       return { success: true };
     } catch (err) {
-      const msg = err.response?.data?.message || 'Identifiants invalides.';
+      const msg = err.response?.data?.message || 'Le serveur ne répond pas. Réessayez dans un instant.';
       const errorMsg = Array.isArray(msg) ? msg[0] : msg;
       setError(errorMsg);
       return { success: false, error: errorMsg };
@@ -112,6 +112,7 @@ export const AuthProvider = ({ children }) => {
   on écrit useAuth() — plus lisible et on peut ajouter
   une vérification si on oublie le Provider.
 */
+// eslint-disable-next-line react-refresh/only-export-components
 export const useAuth = () => {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error('useAuth doit être utilisé dans un AuthProvider');

@@ -74,6 +74,13 @@ export class UsersService {
     await this.usersRepository.update({ id: userId }, { status });
   }
 
+  /*
+    Remet tout le monde hors ligne (appelé au démarrage du serveur).
+  */
+  async resetStatuses(): Promise<void> {
+    await this.usersRepository.update({ status: 'online' }, { status: 'offline' });
+  }
+
   async findAll(): Promise<User[]> {
     return this.usersRepository.find({
       select: ['id', 'username', 'avatarColor', 'status', 'createdAt'],

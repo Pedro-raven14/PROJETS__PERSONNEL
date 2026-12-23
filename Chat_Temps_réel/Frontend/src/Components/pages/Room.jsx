@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import Sidebar from '../layouts/Sidebar';
 import ChatArea from '../layouts/ChatArea';
 import RightPanel from '../layouts/RightPanel';
@@ -7,235 +7,239 @@ import useSocket from '../../hooks/useSocket';
 import { useAuth } from '../../Context/AuthContext';
 import api from '../../Config/api';
 
+/*
+  Room est le chef d'orchestre : il garde toutes les données (salons, messages,
+  utilisateurs...) et les distribue aux 3 colonnes.
+*/
 const Room = () => {
   const { user, token } = useAuth();
-  const navigate        = useNavigate();
 
-  const [rooms, setRooms]         = useState([]);
-  const [activeRoomId, setActiveRoomId] = useState(null); // ID du salon actif
+  const [rooms, setRooms]                 = useState([]);
+  const [conversations, setConversations] = useState([]);  // messages directs
+  const [users, setUsers]                 = useState([]);
+  const [active, setActive]               = useState(null); // { type: 'room' | 'dm', id }
+  const [loadState, setLoadState]         = useState('loading'); // loading | ready | error
 
-  const [dmConversations, setDmConversations] = useState([]);
-  const [activeDmConvId, setActiveDmConvId]   = useState(null); // ID de la conv DM active
-  const [activeDmRoomId, setActiveDmRoomId]   = useState(null); // ID de la room DM (si existe)
+  // Tous rangés par id de salon : { [roomId]: ... }
+  const [messages, setMessages] = useState({});
+  const [unread, setUnread]     = useState({});
+  const [typing, setTyping]     = useState({});  // { [roomId]: { [userId]: pseudo } }
+  const [drafts, setDrafts]     = useState({});  // texte pas encore envoyé, par conversation
 
-  const [messagesByRoom, setMessagesByRoom] = useState(new Map());
-  const [typingUsers, setTypingUsers]       = useState(new Map());
-  const [onlineUsers, setOnlineUsers]       = useState(new Map());
-  const [allUsers, setAllUsers]             = useState([]);
-  const typingTimersRef = useRef(new Map());
+  const [sidebarOpen, setSidebarOpen] = useState(false); // tiroir, sur mobile
+  const [membersOpen, setMembersOpen] = useState(() => window.innerWidth >= 1024);
 
-  // ── Données dérivées ─────────────────────────────────────────────────────────
-  const activeRoom    = rooms.find(r => r.id === activeRoomId) ?? null;
-  const activeDmConv  = dmConversations.find(c => c.id === activeDmConvId) ?? null;
-  const activeDmUser  = activeDmConv
-    ? (String(activeDmConv.user1?.id) !== String(user?.id) ? activeDmConv.user1 : activeDmConv.user2)
-    : null;
-  const isDmMode      = activeDmConvId !== null;
+  const typingTimers = useRef({});
+  const joinedRooms  = useRef(new Set());
 
-  // Messages à afficher selon le mode
-  const currentMessages = isDmMode
-    ? (activeDmRoomId ? (messagesByRoom.get(activeDmRoomId) || []) : [])
-    : (activeRoomId   ? (messagesByRoom.get(activeRoomId)   || []) : []);
+  // ── Données calculées ───────────────────────────────────────────────────────
+  const getOtherUser = (conv) => {
+    const other = conv.user1.id === user.id ? conv.user2 : conv.user1;
+    return users.find(u => u.id === other.id) ?? other; // version avec le statut à jour
+  };
 
-  // ── Auth guard ────────────────────────────────────────────────────────────────
-  useEffect(() => {
-    if (!user || !token) navigate('/login', { replace: true });
-  }, [user, token, navigate]);
+  const dms = conversations.map(conv => ({ ...conv, other: getOtherUser(conv) }));
 
-  // ── Chargement initial ────────────────────────────────────────────────────────
-  useEffect(() => {
-    if (!token) return;
-    Promise.all([api.get('/rooms'), api.get('/users'), api.get('/dm/conversations')])
-      .then(([roomsRes, usersRes, dmsRes]) => {
-        const roomList = roomsRes.data;
-        setRooms(roomList);
-        setAllUsers(usersRes.data);
-        setDmConversations(dmsRes.data);
-        if (roomList.length > 0) setActiveRoomId(roomList[0].id);
-      })
-      .catch(console.error);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token]);
+  const activeDm     = active?.type === 'dm' ? dms.find(c => c.id === active.id) : null;
+  const activeRoom   = active?.type === 'room' ? rooms.find(r => r.id === active.id) : null;
+  const activeRoomId = activeRoom?.id ?? activeDm?.room?.id ?? null;
 
-  // ── Handlers Socket.io ────────────────────────────────────────────────────────
-  const handleMessage = useCallback((data) => {
-    setMessagesByRoom(prev => {
-      const next = new Map(prev);
-      const msgs = next.get(data.roomId) || [];
-      if (msgs.some(m => m.id === data.id)) return prev;
-      next.set(data.roomId, [...msgs, data]);
-      return next;
-    });
-  }, []);
-
-  const handleHistory = useCallback(({ roomId, messages }) => {
-    setMessagesByRoom(prev => {
-      const next = new Map(prev);
-      next.set(roomId, messages);
-      return next;
-    });
-  }, []);
-
-  const handleTyping = useCallback(({ userId, username, isTyping }) => {
-    setTypingUsers(prev => {
-      const next = new Map(prev);
-      if (isTyping) {
-        next.set(userId, username);
-        clearTimeout(typingTimersRef.current.get(userId));
-        typingTimersRef.current.set(userId, setTimeout(() => {
-          setTypingUsers(p => { const n = new Map(p); n.delete(userId); return n; });
-        }, 3000));
-      } else {
-        next.delete(userId);
-      }
-      return next;
-    });
-  }, []);
-
-  const handleUserOnline  = useCallback(({ userId, username, avatarColor }) => {
-    setOnlineUsers(prev => new Map(prev).set(userId, { id: userId, username, avatarColor, status: 'online' }));
-  }, []);
-
-  const handleUserOffline = useCallback(({ userId }) => {
-    setOnlineUsers(prev => { const n = new Map(prev); n.delete(userId); return n; });
-  }, []);
-
-  const handleRoomCreated = useCallback((room) => {
-    if (!room.isDm) setRooms(prev => [...prev, room]);
-  }, []);
-
-  const handleMessageUpdated = useCallback(({ id, reactions }) => {
-    setMessagesByRoom(prev => {
-      const next = new Map(prev);
-      next.forEach((msgs, rId) => next.set(rId, msgs.map(m => m.id === id ? { ...m, reactions } : m)));
-      return next;
-    });
-  }, []);
-
-  const handleDmRoomCreated = useCallback(({ convId, room }) => {
-    setDmConversations(prev => prev.map(c => c.id === convId ? { ...c, room } : c));
-    // Si c'est la conv active, on met à jour la room DM
-    setActiveDmConvId(prev => {
-      if (prev === convId) setActiveDmRoomId(room.id);
-      return prev;
-    });
-  }, []);
-
-  // ── Socket ────────────────────────────────────────────────────────────────────
-  const { connected, joinRoom, sendMessage, sendTyping, sendReaction, sendDm, joinDmRoom } = useSocket({
-    token,
-    onMessage:        handleMessage,
-    onHistory:        handleHistory,
-    onTyping:         handleTyping,
-    onUserOnline:     handleUserOnline,
-    onUserOffline:    handleUserOffline,
-    onRoomCreated:    handleRoomCreated,
-    onMessageUpdated: handleMessageUpdated,
-    onDmRoomCreated:  handleDmRoomCreated,
-  });
-
-  // ── Rejoindre automatiquement un salon quand il change ────────────────────────
-  useEffect(() => {
-    if (!connected || !activeRoomId || isDmMode) return;
-    joinRoom(activeRoomId);
-  }, [connected, activeRoomId, isDmMode, joinRoom]);
-
-  // ── Navigation ────────────────────────────────────────────────────────────────
-  const handleSelectRoom = useCallback((room) => {
-    setActiveRoomId(room.id);
-    setActiveDmConvId(null);
-    setActiveDmRoomId(null);
-    setTypingUsers(new Map());
-    // joinRoom sera appelé par l'effect ci-dessus
-  }, []);
-
-  const handleSelectDmConv = useCallback((conv, targetUser) => {
-    setActiveDmConvId(conv.id);
-    setActiveDmRoomId(conv.room?.id ?? null);
-    setActiveRoomId(null);
-    setTypingUsers(new Map());
-
-    if (conv.room?.id) {
-      joinDmRoom(conv.id);
-    }
-  }, [joinDmRoom]);
-
-  // ── Envoi ─────────────────────────────────────────────────────────────────────
-  const handleSendMessage = useCallback((_ignored, content) => {
-    if (isDmMode && activeDmConvId) {
-      sendDm(activeDmConvId, content);
-    } else if (activeRoomId) {
-      sendMessage(activeRoomId, content);
-    }
-  }, [isDmMode, activeDmConvId, activeRoomId, sendDm, sendMessage]);
-
-  // ── Objets d'affichage ────────────────────────────────────────────────────────
-  const roomMembers = allUsers.map(u => ({
-    ...u,
-    status: onlineUsers.has(u.id) ? 'online' : (u.status || 'offline'),
-  }));
-
-  const dmParticipants = isDmMode && user && activeDmUser
-    ? [
-        { ...user,       status: 'online' },
-        { ...activeDmUser, status: onlineUsers.has(activeDmUser.id) ? 'online' : (activeDmUser.status || 'offline') },
-      ]
-    : null;
-
-  const currentRoomDisplay = isDmMode
-    ? {
-        id:          activeDmRoomId ?? `dm_${activeDmConvId}`,
-        name:        activeDmUser?.username ?? 'Message direct',
-        isPrivate:   true,
-        isDm:        true,
-        description: activeDmUser ? `Conversation avec ${activeDmUser.username}` : 'Conversation privée',
-      }
+  const current = activeDm
+    ? { id: activeDm.id, name: activeDm.other.username, isDm: true, other: activeDm.other }
     : activeRoom;
 
-  if (!user) return null;
+  const members     = activeDm ? users.filter(u => u.id === user.id || u.id === activeDm.other.id) : users;
+  const onlineCount = users.filter(u => u.status === 'online').length;
+  const totalUnread = Object.values(unread).reduce((a, b) => a + b, 0);
+
+  // ── Chargement (au départ, puis à chaque reconnexion) ───────────────────────
+  const load = useCallback(() => {
+    Promise.all([api.get('/rooms'), api.get('/users'), api.get('/dm/conversations')])
+      .then(([roomsRes, usersRes, dmsRes]) => {
+        setRooms(roomsRes.data);
+        setUsers(usersRes.data);
+        // On garde les conversations ouvertes mais encore vides : l'API ne les renvoie pas
+        setConversations(prev => [
+          ...prev.filter(c => !c.room && !dmsRes.data.some(d => d.id === c.id)),
+          ...dmsRes.data,
+        ]);
+        setActive(prev => prev ?? (roomsRes.data[0] ? { type: 'room', id: roomsRes.data[0].id } : null));
+        setLoadState('ready');
+      })
+      .catch(() => setLoadState(prev => (prev === 'ready' ? prev : 'error')));
+  }, []);
+
+  // ── Événements reçus du serveur ─────────────────────────────────────────────
+  const setUserTyping = (roomId, userId, username) => {
+    setTyping(prev => {
+      const inRoom = { ...prev[roomId] };
+      if (username) inRoom[userId] = username;
+      else delete inRoom[userId];
+      return { ...prev, [roomId]: inRoom };
+    });
+  };
+
+  const setUserStatus = ({ userId, username, avatarColor }, status) => {
+    setUsers(prev => prev.some(u => u.id === userId)
+      ? prev.map(u => u.id === userId ? { ...u, status } : u)
+      : [...prev, { id: userId, username, avatarColor, status }]); // vient de s'inscrire
+  };
+
+  const addRoom = (room) => {
+    setRooms(prev => prev.some(r => r.id === room.id) ? prev : [...prev, room]);
+  };
+
+  const { connected, emit } = useSocket({
+    token,
+    events: {
+      'message:new': (msg) => {
+        setMessages(prev => {
+          const list = prev[msg.roomId] ?? [];
+          return list.some(m => m.id === msg.id) ? prev : { ...prev, [msg.roomId]: [...list, msg] };
+        });
+        setUserTyping(msg.roomId, msg.author.id, null);
+        if (msg.author.id !== user.id && msg.roomId !== activeRoomId) {
+          setUnread(prev => ({ ...prev, [msg.roomId]: (prev[msg.roomId] ?? 0) + 1 }));
+        }
+      },
+      'room:history': ({ roomId, messages: history }) => {
+        setMessages(prev => {
+          // Un message a pu arriver pendant le chargement de l'historique
+          const lastDate = history.at(-1)?.createdAt ?? '';
+          const newer = (prev[roomId] ?? []).filter(m => m.createdAt > lastDate);
+          return { ...prev, [roomId]: [...history, ...newer] };
+        });
+      },
+      'message:updated': ({ id, reactions }) => {
+        setMessages(prev => Object.fromEntries(Object.entries(prev).map(
+          ([roomId, list]) => [roomId, list.map(m => m.id === id ? { ...m, reactions } : m)]
+        )));
+      },
+      'typing': ({ roomId, userId, username, isTyping }) => {
+        const key = `${roomId}:${userId}`;
+        clearTimeout(typingTimers.current[key]);
+        setUserTyping(roomId, userId, isTyping ? username : null);
+        // Sécurité : si le "stop" n'arrive jamais, on efface au bout de 4 s
+        if (isTyping) typingTimers.current[key] = setTimeout(() => setUserTyping(roomId, userId, null), 4000);
+      },
+      'user:online':  (data) => setUserStatus(data, 'online'),
+      'user:offline': (data) => setUserStatus(data, 'offline'),
+      'room:created': addRoom,
+      'dm:room_created': ({ convId, room, participants: [user1, user2] }) => {
+        setConversations(prev => prev.some(c => c.id === convId)
+          ? prev.map(c => c.id === convId ? { ...c, room } : c)
+          : [{ id: convId, user1, user2, room }, ...prev]);
+      },
+    },
+  });
+
+  useEffect(() => { load(); }, [load, connected]);
+
+  /*
+    On rejoint TOUS les salons, pas seulement celui affiché :
+    c'est ce qui permet de recevoir les messages non lus des autres.
+  */
+  useEffect(() => {
+    if (!connected) { joinedRooms.current.clear(); return; }
+    const joinOnce = (id, name, data) => {
+      if (joinedRooms.current.has(id)) return;
+      joinedRooms.current.add(id);
+      emit(name, data);
+    };
+    rooms.forEach(r => joinOnce(r.id, 'room:join', { roomId: r.id }));
+    conversations.forEach(c => c.room && joinOnce(c.id, 'dm:join', { convId: c.id }));
+  }, [connected, rooms, conversations, emit]);
+
+  // Le nombre de non lus s'affiche aussi dans l'onglet du navigateur
+  useEffect(() => {
+    document.title = `${totalUnread ? `(${totalUnread}) ` : ''}Nebula — Chat en temps réel`;
+    return () => { document.title = 'Nebula — Chat en temps réel'; };
+  }, [totalUnread]);
+
+  // Échap ferme le tiroir ouvert sur mobile
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      setSidebarOpen(false);
+      if (window.innerWidth < 1024) setMembersOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  // ── Actions ─────────────────────────────────────────────────────────────────
+  const select = (type, id, roomId) => {
+    setActive({ type, id });
+    if (roomId) setUnread(prev => ({ ...prev, [roomId]: 0 }));
+    setSidebarOpen(false);
+    if (window.innerWidth < 1024) setMembersOpen(false);
+  };
+
+  const openDmWith = async (target) => {
+    try {
+      const { data: conv } = await api.post(`/dm/conversations/${target.id}`);
+      setConversations(prev => prev.some(c => c.id === conv.id) ? prev : [conv, ...prev]);
+      select('dm', conv.id, conv.room?.id);
+    } catch {
+      toast.error("Impossible d'ouvrir la conversation.");
+    }
+  };
+
+  const sendMessage = (content) => {
+    if (activeDm) emit('dm:send', { convId: activeDm.id, content });
+    else emit('message:send', { roomId: activeRoomId, content });
+  };
 
   return (
-    <div style={{ display: 'flex', width: '100vw', height: '100vh', overflow: 'hidden', backgroundColor: '#1a1a2e' }}>
-
-      {!connected && (
-        <div style={{ position: 'fixed', bottom: 16, left: '50%', transform: 'translateX(-50%)', zIndex: 50, padding: '8px 16px', borderRadius: 20, backgroundColor: '#e17055', color: 'white', fontSize: 12, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 8, boxShadow: '0 4px 20px rgba(0,0,0,0.4)' }}>
-          <span style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: 'white', animation: 'spin 1s linear infinite' }} />
-          Reconnexion en cours...
-        </div>
-      )}
-
+    <div className="app">
       <Sidebar
-        activeRoom={activeRoom}
-        onSelectRoom={handleSelectRoom}
+        isOpen={sidebarOpen}
+        loadState={loadState}
+        onRetry={() => { setLoadState('loading'); load(); }}
         currentUser={user}
-        onlineUsers={onlineUsers}
+        connected={connected}
+        onlineCount={onlineCount}
+        users={users.filter(u => u.id !== user.id)}
         rooms={rooms}
-        onRoomsUpdate={setRooms}
-        activeDmConvId={activeDmConvId}
-        onSelectDmConv={handleSelectDmConv}
-        dmConversations={dmConversations}
-        onDmConvsUpdate={setDmConversations}
+        dms={dms}
+        active={active}
+        unread={unread}
+        onSelectRoom={(room) => select('room', room.id, room.id)}
+        onSelectDm={(conv) => select('dm', conv.id, conv.room?.id)}
+        onRoomCreated={(room) => { addRoom(room); select('room', room.id, room.id); }}
+        onOpenDm={openDmWith}
       />
+      {sidebarOpen && <div className="overlay for-sidebar" onClick={() => setSidebarOpen(false)} />}
 
+      {/* "key" : chaque conversation repart avec sa propre recherche et son propre défilement */}
       <ChatArea
-        room={currentRoomDisplay}
+        key={active?.id ?? 'vide'}
+        room={current}
+        loading={loadState === 'loading' || (connected && !!activeRoomId && !messages[activeRoomId])}
         currentUser={user}
-        messages={currentMessages}
-        typingUsers={typingUsers}
-        onSendMessage={handleSendMessage}
-        onSendTyping={(_, isTyping) => {
-          const rId = isDmMode ? activeDmRoomId : activeRoomId;
-          if (rId) sendTyping(rId, isTyping);
-        }}
-        onReact={sendReaction}
-        memberCount={dmParticipants ? 2 : roomMembers.length}
-        isDm={isDmMode}
-        dmPending={isDmMode && !activeDmRoomId}
+        connected={connected}
+        messages={messages[activeRoomId] ?? []}
+        typingUsers={Object.values(typing[activeRoomId] ?? {})}
+        memberCount={members.length}
+        membersOpen={membersOpen}
+        totalUnread={totalUnread}
+        draft={drafts[active?.id] ?? ''}
+        onDraftChange={(text) => setDrafts(prev => ({ ...prev, [active.id]: text }))}
+        onSend={sendMessage}
+        onTyping={(isTyping) => activeRoomId && emit('typing', { roomId: activeRoomId, isTyping })}
+        onReact={(messageId, emoji) => emit('message:react', { messageId, emoji, roomId: activeRoomId })}
+        onOpenSidebar={() => setSidebarOpen(true)}
+        onToggleMembers={() => setMembersOpen(!membersOpen)}
       />
 
+      {membersOpen && <div className="overlay for-members" onClick={() => setMembersOpen(false)} />}
       <RightPanel
-        room={currentRoomDisplay}
-        members={dmParticipants ?? roomMembers}
+        isOpen={membersOpen}
+        room={current}
+        members={members}
+        currentUser={user}
+        onClose={() => setMembersOpen(false)}
+        onOpenDm={openDmWith}
       />
     </div>
   );

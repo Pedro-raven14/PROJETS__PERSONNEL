@@ -93,6 +93,14 @@ export class DmService {
   }
 
   /*
+    Vérifie qu'un user fait bien partie de la conversation liée à cette room.
+  */
+  async isParticipantOfRoom(roomId: string, userId: string): Promise<boolean> {
+    const conv = await this.convRepo.findOne({ where: { room: { id: roomId } } });
+    return conv?.user1.id === userId || conv?.user2.id === userId;
+  }
+
+  /*
     Recherche d'utilisateurs par username (pour le modal de recherche).
     Exclut l'utilisateur courant des résultats.
     Limite à 10 résultats.

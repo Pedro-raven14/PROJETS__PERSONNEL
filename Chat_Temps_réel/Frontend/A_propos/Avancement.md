@@ -17,7 +17,7 @@
 - [x] ChatArea.jsx — messages temps réel, typing indicator, réactions emoji
 - [x] RightPanel.jsx — membres du salon avec statuts
 - [x] Avatar.jsx — composant réutilisable
-- [x] CreateRoomModal.jsx — création salon (nom, description, public/privé)
+- [x] CreateRoomModal.jsx — création salon (nom, description)
 - [x] Thème dark cohérent avec variables CSS (@theme Tailwind v4)
 - [x] Indicateur de reconnexion Socket.io
 
@@ -38,12 +38,14 @@
 ## Ce qui peut être amélioré (niveau avancé)
 
 ### Fonctionnalités
-- [ ] Messages privés (DMs) — salon créé entre deux utilisateurs
+- [x] Messages privés (DMs) — conversation entre deux utilisateurs
+- [ ] Salons privés avec invitations
 - [ ] Modifier/supprimer ses propres messages
 - [ ] Défilement infini pour charger les messages plus anciens
 - [ ] Notifications navigateur (Notification API)
-- [ ] Badge de messages non lus par salon
-- [ ] Recherche dans l'historique
+- [x] Badge de messages non lus par salon
+- [x] Recherche dans les derniers messages
+- [ ] Recherche dans tout l'historique (côté serveur)
 
 ### Technique
 - [ ] Refresh token (renouvellement du JWT sans re-login)

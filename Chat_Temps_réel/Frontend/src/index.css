@@ -1,23 +1,22 @@
 @import "tailwindcss";
 
-/* ── Tokens de design — accessibles partout via var() ── */
+/* ── Couleurs du thème, utilisables partout avec var() ── */
 :root {
   --color-bg-primary:      #1a1a2e;
   --color-bg-secondary:    #16162a;
   --color-bg-tertiary:     #12121f;
   --color-bg-message:      #2d2d44;
-  --color-bg-message-self: #6c5ce7;
   --color-bg-hover:        #252540;
   --color-bg-active:       #2e2e50;
   --color-accent:          #6c5ce7;
   --color-accent-hover:    #5a4dd6;
+  --color-accent-light:    #a79dff;
   --color-online:          #00b894;
   --color-offline:         #636e72;
-  --color-away:            #fdcb6e;
-  --color-danger:          #e17055;
+  --color-danger:          #ff8a70;
   --color-text-primary:    #ffffff;
   --color-text-secondary:  #b0b0c0;
-  --color-text-muted:      #6b6b8a;
+  --color-text-muted:      #9494b5;
   --color-border:          #2a2a45;
 
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
@@ -25,71 +24,266 @@
   color-scheme: dark;
 }
 
-/* ── Reset complet — on n'utilise PAS le preflight Tailwind pour les éléments critiques ── */
-*, *::before, *::after {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
+/*
+  Le reset est dans @layer base : comme ça les classes Tailwind (p-4, mb-6...)
+  restent prioritaires. Hors d'un layer, il annulait tous leurs espacements.
+*/
+@layer base {
+  html, body, #root { height: 100%; width: 100%; }
+
+  body {
+    background-color: var(--color-bg-primary);
+    color: var(--color-text-primary);
+    overflow: hidden;
+  }
+
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+
+  input:-webkit-autofill,
+  input:-webkit-autofill:focus {
+    -webkit-text-fill-color: #ffffff;
+    -webkit-box-shadow: 0 0 0 1000px var(--color-bg-tertiary) inset;
+    caret-color: #ffffff;
+  }
 }
 
-html {
-  height: 100%;
-  width: 100%;
-}
+/* Navigation au clavier : on voit toujours où on est */
+:focus-visible { outline: 2px solid var(--color-accent-light); outline-offset: 2px; }
 
-body {
-  height: 100%;
-  width: 100%;
-  background-color: #1a1a2e;
-  color: #ffffff;
-  overflow: hidden;
-  font-family: 'Inter', system-ui, sans-serif;
-}
+::-webkit-scrollbar       { width: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #3a3a5c; border-radius: 4px; }
 
-#root {
-  height: 100%;
-  width: 100%;
+/* ── Structure : 3 colonnes ── */
+.app { display: flex; width: 100%; height: 100dvh; overflow: hidden; }
+
+.sidebar, .members {
+  flex-shrink: 0;
   display: flex;
+  flex-direction: column;
+  height: 100%;
+  background-color: var(--color-bg-secondary);
+}
+.sidebar { width: 260px; border-right: 1px solid var(--color-border); }
+.members { width: 240px; border-left: 1px solid var(--color-border); }
+.members:not(.is-open) { display: none; }
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 56px;
+  flex-shrink: 0;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--color-border);
 }
 
-/* ── Reset formulaires — CRUCIAL pour éviter les styles navigateur ── */
-input, textarea, select, button {
-  font-family: inherit;
-  font-size: inherit;
-  color: inherit;
-  background: transparent;
-  border: none;
+.overlay { display: none; }
+.only-mobile { display: none !important; }
+
+/* Écrans moyens : la liste des membres passe par-dessus le chat */
+@media (max-width: 1023px) {
+  .members {
+    position: fixed;
+    inset: 0 0 0 auto;
+    z-index: 40;
+    width: min(280px, 85vw);
+    box-shadow: -8px 0 32px rgba(0, 0, 0, 0.5);
+  }
+  .overlay.for-members {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    background: rgba(0, 0, 0, 0.6);
+  }
+}
+
+/* Mobile : la liste des salons devient un tiroir */
+@media (max-width: 767px) {
+  .sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 40;
+    width: min(300px, 85vw);
+    visibility: hidden;
+    transform: translateX(-100%);
+    transition: transform 0.2s, visibility 0.2s;
+  }
+  .sidebar.is-open { visibility: visible; transform: none; }
+  .overlay.for-sidebar {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    background: rgba(0, 0, 0, 0.6);
+  }
+  .only-mobile { display: flex !important; }
+  .only-desktop { display: none !important; }
+}
+
+/* ── Petits éléments réutilisés ── */
+.section-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.icon-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  color: var(--color-text-secondary);
+}
+.icon-btn:hover, .icon-btn[aria-pressed="true"] { background-color: var(--color-bg-hover); color: #fff; }
+
+.list-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: calc(100% - 16px);
+  min-height: 36px;
+  margin: 1px 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 14px;
+  text-align: left;
+  color: var(--color-text-secondary);
+}
+.list-item:hover:not(:disabled) { background-color: var(--color-bg-hover); }
+.list-item.is-active { background-color: var(--color-bg-active); color: #fff; }
+.list-item.is-unread { color: #fff; font-weight: 700; }
+
+.badge {
+  margin-left: auto;
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 10px;
+  background-color: var(--color-accent);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.field-label { display: block; margin-bottom: 8px; font-size: 13px; font-weight: 600; color: var(--color-text-secondary); }
+.field-hint  { margin-top: 6px; font-size: 12px; color: var(--color-text-muted); }
+.field {
+  width: 100%;
+  padding: 11px 14px;
+  border: 1.5px solid var(--color-border);
+  border-radius: 8px;
+  background-color: var(--color-bg-tertiary);
+  color: #fff;
+  font-size: 16px; /* en dessous de 16px, iOS zoome tout seul sur le champ */
+}
+.field:focus { outline: none; border-color: var(--color-accent-light); }
+.field::placeholder, .composer textarea::placeholder { color: #7d7d9e; }
+
+.btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 16px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.btn-primary { background-color: var(--color-accent); color: #fff; }
+.btn-primary:hover:not(:disabled) { background-color: var(--color-accent-hover); }
+.btn-primary:disabled { opacity: 0.5; }
+.btn-secondary { background-color: var(--color-bg-hover); color: var(--color-text-secondary); }
+.btn-secondary:hover { background-color: var(--color-bg-active); color: #fff; }
+
+.error-box {
+  padding: 10px 14px;
+  border: 1px solid rgba(255, 138, 112, 0.35);
+  border-radius: 8px;
+  background-color: rgba(255, 138, 112, 0.12);
+  color: var(--color-danger);
+  font-size: 13px;
+}
+
+/* ── Messages ── */
+.message { display: flex; gap: 10px; }
+.message.is-self { flex-direction: row-reverse; }
+.message-body { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; max-width: min(540px, 82%); }
+.is-self .message-body { align-items: flex-end; }
+.message-line { display: flex; align-items: center; gap: 4px; max-width: 100%; }
+.is-self .message-line { flex-direction: row-reverse; }
+
+.bubble {
+  min-width: 0;
+  padding: 8px 14px;
+  border-radius: 4px 18px 18px 18px;
+  background-color: var(--color-bg-message);
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.is-self .bubble { border-radius: 18px 4px 18px 18px; background-color: var(--color-accent); }
+.bubble a { text-decoration: underline; }
+.bubble code { padding: 1px 5px; border-radius: 4px; background: rgba(0, 0, 0, 0.3); font-family: ui-monospace, monospace; font-size: 13px; }
+
+/* Le bouton "réagir" apparaît au survol. Sur écran tactile, il reste visible. */
+.react-btn { width: 30px; height: 30px; opacity: 0; }
+.message:hover .react-btn, .react-btn:focus-visible, .react-btn[aria-expanded="true"] { opacity: 1; }
+@media (hover: none) { .react-btn { opacity: 0.6; } }
+
+.emoji-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 6px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background-color: var(--color-bg-secondary);
+}
+.emoji-list button { width: 36px; height: 36px; border-radius: 8px; font-size: 18px; }
+.emoji-list button:hover, .emoji-list button[aria-pressed="true"] { background-color: rgba(108, 92, 231, 0.35); }
+
+.reaction {
+  padding: 2px 9px;
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  background-color: var(--color-bg-secondary);
+  font-size: 13px;
+}
+.reaction[aria-pressed="true"] { border-color: var(--color-accent-light); background-color: rgba(108, 92, 231, 0.3); }
+
+/* ── Zone de saisie ── */
+.composer { border: 1px solid var(--color-border); border-radius: 12px; background-color: var(--color-bg-tertiary); }
+.composer:focus-within { border-color: var(--color-accent-light); }
+.composer textarea {
+  display: block;
+  width: 100%;
+  max-height: 140px;
+  padding: 12px 14px 4px;
   outline: none;
-  padding: 0;
-  margin: 0;
+  resize: none;
+  font-size: 16px;
+  line-height: 1.4;
 }
 
-/* Autofill */
-input:-webkit-autofill,
-input:-webkit-autofill:hover,
-input:-webkit-autofill:focus {
-  -webkit-text-fill-color: #ffffff;
-  -webkit-box-shadow: 0 0 0px 1000px #12121f inset;
-  transition: background-color 5000s ease-in-out 0s;
-  caret-color: #ffffff;
-}
+/* Le bandeau n'apparaît que si la connexion prend plus de 1,5 s */
+.connection-banner { animation: fadeIn 0.2s 1.5s both; }
 
-ul, li { list-style: none; }
-a { color: inherit; text-decoration: none; }
-
-/* Scrollbar */
-::-webkit-scrollbar        { width: 4px; }
-::-webkit-scrollbar-track  { background: transparent; }
-::-webkit-scrollbar-thumb  { background: #2a2a45; border-radius: 2px; }
-::-webkit-scrollbar-thumb:hover { background: #6b6b8a; }
-
-/* Animations */
-@keyframes spin {
-  from { transform: rotate(0deg); }
-  to   { transform: rotate(360deg); }
-}
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes typingBounce {
   0%, 60%, 100% { transform: translateY(0); }
   30%           { transform: translateY(-4px); }
 }
-.animate-spin { animation: spin 1s linear infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition: none !important; }
+}

@@ -2,7 +2,7 @@
 
 Application de chat en temps réel de style Discord/Slack, construite avec **React**, **NestJS** et **Socket.io**.
 
-![Interface Nebula](./Frontend/src/assets/hero.png)
+![Interface Nebula](./apercu.png)
 
 ---
 
@@ -20,13 +20,13 @@ Application de chat en temps réel de style Discord/Slack, construite avec **Rea
 ## Fonctionnalités
 
 - **Authentification** — inscription et connexion avec JWT
-- **Salons publics/privés** — création, liste, navigation
-- **Messages temps réel** — envoi, réception instantanée, historique paginé
+- **Salons** — création (visible en direct chez tout le monde), navigation, messages non lus
+- **Messages temps réel** — envoi, réception instantanée, mise en forme (gras, italique, code), recherche
 - **Indicateur de frappe** — "Alice est en train d'écrire..."
 - **Réactions aux messages** — toggle emoji avec compteur
-- **Présence en ligne** — statut vert/orange/gris en temps réel
-- **Messages directs** — liste des utilisateurs connectés
-- **Interface 3 colonnes** — sidebar, zone de chat, panneau membres
+- **Présence en ligne** — statut en ligne / hors ligne en temps réel
+- **Messages directs** — conversations privées à deux
+- **Interface 3 colonnes** — sidebar, zone de chat, panneau membres (tiroirs sur mobile)
 
 ---
 
@@ -42,7 +42,7 @@ Chat_Temps_réel/
 │       └── Components/
 │           ├── layouts/    # Sidebar, ChatArea, RightPanel
 │           ├── pages/      # Login, Room
-│           └── ui/         # Avatar, CreateRoomModal
+│           └── ui/         # Avatar, MessageBubble, modals
 │
 └── Backend/                # NestJS
     └── src/
