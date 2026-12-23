@@ -101,12 +101,11 @@ Ajouts : `DemoBanner.tsx` + `resetDemoData()` (efface les clés `grh_*`, recharg
 
 **Clés et `.env`** :
 - Aucune vraie clé dans les fichiers suivis par git ni dans l'historique.
-- 4 `.env` suivis par git, sans danger (seulement `VITE_API_URL` vers localhost) : `Chat_Temps_réel/Frontend`, `Personal_Budget_Tracker_With_Backend/Frontend`, `Recipe_Sharing_Platform_With_Backend/Frontend`, `URL_Shortner/Frontend`. Par convention, à retirer de git.
+- Aucun `.env` n'est suivi par git : les 4 derniers (seulement `VITE_API_URL` vers localhost) ont été retirés et remplacés par des `.env.example`.
 - `SETICE_No_Backend/Frontend/.env` (ignoré par git) contient en commentaire ce qui ressemble à une **vraie clé Resend** (`re_…`). À révoquer si elle est active.
 
 ## 7. Points ouverts
 
-- Retirer de git les 4 `.env` sans danger listés au §6 (convention).
 - Révoquer la clé Resend si elle est encore active.
 - `SETICE_With_Backend/SETICE---BackEnd/test-emailjs.md` contient une adresse d'exemple (`ton-frontend.vercel.app`) qui pointe vers un site tiers.
 - Failles backend de SETICE et YOURSGRH (§4, §5) : à traiter si ces backends sont un jour hébergés.
