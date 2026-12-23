@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
-import { useParams, useNavigate, Link } from "react-router-dom";
-import { Clock, Flame, Users, BarChart2, Heart, Share2, CheckSquare, Square, Trash2, Send, ArrowLeft } from "lucide-react";
+import { useParams, useNavigate, useLocation, Link } from "react-router-dom";
+import { Clock, Flame, Users, BarChart2, Heart, Share2, Pencil, Trash2, Send, ArrowLeft } from "lucide-react";
 import {
   getRecipeById,
   getCommentsByRecipe,
@@ -17,6 +17,7 @@ import { useToast } from "../ui/Toast";
 import StarRating from "../ui/StarRating";
 import Avatar from "../ui/Avatar";
 import RecipeCard from "../ui/RecipeCard";
+import { formatDuree } from "../../utils/format";
 
 const card = {
   backgroundColor: "white", borderRadius: "1rem",
@@ -27,6 +28,10 @@ const card = {
 export default function RecipeDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+
+  // Après la connexion, on revient sur cette recette
+  const goToLogin = () => navigate("/connexion", { state: { from: location } });
   const { currentUser } = useAuth();
   const { addToast } = useToast();
 
@@ -47,11 +52,14 @@ export default function RecipeDetail() {
         setRecipe(r);
         setAuthor(r.author || null);
         setIsFav(r.isFavorite || false);
-        // Charger les recettes similaires
-        return getRecipes({ category: r.category, limit: 4, status: "published" });
-      })
-      .then((res) => {
-        setRelated((res.data || []).filter((x) => x.id !== id).slice(0, 3));
+        // Même catégorie d'abord, puis d'autres recettes pour compléter
+        return getRecipes({ limit: 50, status: "published" }).then((res) => {
+          const others = (res.data || []).filter((x) => x.id !== id);
+          setRelated([
+            ...others.filter((x) => x.category === r.category),
+            ...others.filter((x) => x.category !== r.category),
+          ].slice(0, 3));
+        });
       })
       .catch(() => navigate("/recettes"));
 
@@ -67,7 +75,7 @@ export default function RecipeDetail() {
   }, [id, currentUser, navigate]);
 
   async function handleFavorite() {
-    if (!currentUser) { navigate("/connexion"); return; }
+    if (!currentUser) { goToLogin(); return; }
     try {
       const result = await toggleFavorite(id);
       setIsFav(result.isFavorite);
@@ -78,7 +86,7 @@ export default function RecipeDetail() {
   }
 
   async function handleRate(rating) {
-    if (!currentUser) { navigate("/connexion"); return; }
+    if (!currentUser) { goToLogin(); return; }
     try {
       await rateRecipe(id, rating);
       setUserRating(rating);
@@ -99,7 +107,7 @@ export default function RecipeDetail() {
 
   async function handleComment(e) {
     e.preventDefault();
-    if (!currentUser) { navigate("/connexion"); return; }
+    if (!currentUser) { goToLogin(); return; }
     if (!commentText.trim()) return;
     setSubmitting(true);
     try {
@@ -143,18 +151,18 @@ export default function RecipeDetail() {
     <div style={{ maxWidth: 1280, margin: "0 auto", padding: "2rem 1.5rem" }}>
 
       {/* Retour */}
-      <button onClick={() => navigate(-1)} style={{
+      <button onClick={() => (location.key === "default" ? navigate("/recettes") : navigate(-1))} style={{
         display: "inline-flex", alignItems: "center", gap: "0.375rem",
         background: "none", border: "none", cursor: "pointer",
-        color: "#6b7280", fontSize: "0.875rem", marginBottom: "1.5rem",
-        padding: 0
+        color: "#6b7280", fontSize: "0.875rem", marginBottom: "0.75rem",
+        padding: "0.5rem 0"
       }}>
         <ArrowLeft size={15} /> Retour
       </button>
 
       {/* ── Hero ─────────────────────────────────────────────── */}
       <div style={{
-        position: "relative", width: "100%", height: 360,
+        position: "relative", width: "100%", minHeight: "clamp(320px, 32vw, 400px)",
         borderRadius: "1.5rem", overflow: "hidden",
         marginBottom: "2rem",
         backgroundColor: recipe.bgColor || "#FF6B35",
@@ -164,26 +172,21 @@ export default function RecipeDetail() {
           <img src={recipe.imageUrl} alt={recipe.title}
             style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
         ) : (
-          <div style={{
-            position: "absolute", inset: 0,
-            display: "flex", alignItems: "center", justifyContent: "center"
-          }}>
-            <span style={{ fontSize: "9rem", opacity: 0.65, userSelect: "none" }}>
-              {recipe.emoji || "🍽️"}
-            </span>
-          </div>
+          <span className="detail-emoji" aria-hidden="true">
+            {recipe.emoji || "🍽️"}
+          </span>
         )}
         <div style={{
           position: "absolute", inset: 0,
-          background: "linear-gradient(to top, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.2) 50%, transparent 100%)"
+          background: "linear-gradient(to top, rgba(0,0,0,0.82) 0%, rgba(0,0,0,0.6) 45%, rgba(0,0,0,0.05) 80%)"
         }} />
-        <div style={{ position: "relative", zIndex: 10, padding: "2rem", width: "100%" }}>
+        <div style={{ position: "relative", zIndex: 10, padding: "clamp(1.25rem, 3vw, 2rem)", width: "100%" }}>
           <span style={{
-            display: "inline-block", backgroundColor: "#FF6B35", color: "white",
+            display: "inline-block", backgroundColor: "var(--primary-btn)", color: "white",
             fontSize: "0.75rem", fontWeight: 600, padding: "0.25rem 0.75rem",
             borderRadius: "9999px", marginBottom: "0.75rem"
           }}>{recipe.category}</span>
-          <h1 style={{ fontSize: "clamp(1.5rem, 3vw, 2.5rem)", fontWeight: 800, color: "white", marginBottom: "0.75rem" }}>
+          <h1 style={{ fontSize: "clamp(1.5rem, 3vw, 2.5rem)", fontWeight: 800, lineHeight: 1.15, maxWidth: "40rem", color: "white", marginBottom: "0.75rem" }}>
             {recipe.title}
           </h1>
           <div style={{ display: "flex", alignItems: "center", gap: "1rem", flexWrap: "wrap" }}>
@@ -197,9 +200,9 @@ export default function RecipeDetail() {
               {new Date(recipe.createdAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}
             </span>
             <div style={{ display: "flex", alignItems: "center", gap: "0.375rem" }}>
-              <StarRating rating={recipe.rating} size={14} />
+              <StarRating rating={Number(recipe.rating) || 0} size={14} />
               <span style={{ color: "rgba(255,255,255,0.9)", fontSize: "0.875rem", fontWeight: 600 }}>
-                {recipe.rating > 0 ? recipe.rating.toFixed(1) : "—"}
+                {Number(recipe.rating) > 0 ? Number(recipe.rating).toFixed(1) : "—"}
               </span>
               <span style={{ color: "rgba(255,255,255,0.6)", fontSize: "0.8rem" }}>
                 ({recipe.ratingsCount} avis)
@@ -215,8 +218,8 @@ export default function RecipeDetail() {
         gap: "0.75rem", marginBottom: "2rem"
       }}>
         {[
-          { icon: <Clock size={20} color="#FF6B35" />, label: "Préparation", value: `${recipe.prepTime} min` },
-          { icon: <Flame size={20} color="#ef4444" />, label: "Cuisson", value: `${recipe.cookTime} min` },
+          { icon: <Clock size={20} color="#FF6B35" />, label: "Préparation", value: formatDuree(recipe.prepTime) },
+          { icon: <Flame size={20} color="#ef4444" />, label: "Cuisson", value: formatDuree(recipe.cookTime) },
           { icon: <Users size={20} color="#00B894" />, label: "Portions", value: `${recipe.servings} pers.` },
           { icon: <BarChart2 size={20} color="#8b5cf6" />, label: "Difficulté", value: recipe.difficulty },
         ].map(stat => (
@@ -231,7 +234,7 @@ export default function RecipeDetail() {
               alignItems: "center", justifyContent: "center"
             }}>{stat.icon}</div>
             <div>
-              <p style={{ fontSize: "0.75rem", color: "#9ca3af" }}>{stat.label}</p>
+              <p style={{ fontSize: "0.75rem", color: "#6b7280" }}>{stat.label}</p>
               <p style={{ fontWeight: 700, color: "#111827", fontSize: "0.9rem" }}>{stat.value}</p>
             </div>
           </div>
@@ -243,7 +246,7 @@ export default function RecipeDetail() {
         <ActionBtn
           onClick={handleFavorite}
           active={isFav}
-          activeStyle={{ backgroundColor: "#fef2f2", borderColor: "#fecaca", color: "#ef4444" }}
+          activeStyle={{ backgroundColor: "#fef2f2", border: "1px solid #fecaca", color: "#ef4444" }}
         >
           <Heart size={15} style={{ fill: isFav ? "#ef4444" : "transparent", color: isFav ? "#ef4444" : "currentColor" }} />
           {isFav ? "Dans les favoris" : "Ajouter aux favoris"}
@@ -258,9 +261,9 @@ export default function RecipeDetail() {
               padding: "0.5rem 1.25rem", borderRadius: "9999px",
               border: "1px solid #fed7aa", color: "#ea580c",
               fontSize: "0.875rem", fontWeight: 500, textDecoration: "none"
-            }}>✏️ Modifier</Link>
+            }}><Pencil size={15} /> Modifier</Link>
             <ActionBtn onClick={handleDeleteRecipe}
-              activeStyle={{ borderColor: "#fecaca", color: "#ef4444" }} active={false}>
+              activeStyle={{ border: "1px solid #fecaca", color: "#dc2626" }} active>
               <Trash2 size={15} /> Supprimer
             </ActionBtn>
           </>
@@ -268,7 +271,7 @@ export default function RecipeDetail() {
       </div>
 
       {/* ── Contenu 2 colonnes ─────────────────────────────────── */}
-      <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: "2rem" }} className="detail-grid">
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "2rem" }} className="detail-grid">
 
         {/* Colonne principale */}
         <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
@@ -288,29 +291,33 @@ export default function RecipeDetail() {
             <h2 style={{ fontSize: "1.25rem", fontWeight: 800, color: "#111827", marginBottom: "0.5rem" }}>
               Ingrédients
             </h2>
-            <p style={{ fontSize: "0.8rem", color: "#9ca3af", marginBottom: "1rem" }}>
-              Cochez au fur et à mesure 👆
+            <p style={{ fontSize: "0.8rem", color: "#6b7280", marginBottom: "1rem" }}>
+              Cochez au fur et à mesure
             </p>
             <ul style={{ listStyle: "none", display: "flex", flexDirection: "column", gap: "0.5rem" }}>
               {(recipe.ingredients || []).map((ing, idx) => (
-                <li key={idx} onClick={() => setCheckedIngredients(p => ({ ...p, [idx]: !p[idx] }))}
-                  style={{
+                <li key={idx}>
+                  <label style={{
                     display: "flex", alignItems: "center", gap: "0.75rem",
                     padding: "0.5rem 0.75rem", borderRadius: "0.75rem",
                     cursor: "pointer",
                     backgroundColor: checkedIngredients[idx] ? "#f0fdf4" : "transparent",
                     transition: "background 0.15s"
                   }}>
-                  {checkedIngredients[idx]
-                    ? <CheckSquare size={17} color="#22c55e" style={{ flexShrink: 0 }} />
-                    : <Square size={17} color="#d1d5db" style={{ flexShrink: 0 }} />}
+                  <input
+                    type="checkbox"
+                    checked={!!checkedIngredients[idx]}
+                    onChange={() => setCheckedIngredients(p => ({ ...p, [idx]: !p[idx] }))}
+                    style={{ width: 18, height: 18, flexShrink: 0, accentColor: "#16a34a", cursor: "pointer" }}
+                  />
                   <span style={{
                     fontSize: "0.875rem",
                     textDecoration: checkedIngredients[idx] ? "line-through" : "none",
                     color: checkedIngredients[idx] ? "#9ca3af" : "#374151"
                   }}>
-                    <strong style={{ color: "#FF6B35" }}>{ing.quantity} {ing.unit}</strong> {ing.name}
+                    <strong style={{ color: "var(--primary-text)" }}>{ing.quantity} {ing.unit}</strong> {ing.name}
                   </span>
+                  </label>
                 </li>
               ))}
             </ul>
@@ -326,7 +333,7 @@ export default function RecipeDetail() {
                 <li key={idx} style={{ display: "flex", gap: "1rem" }}>
                   <div style={{
                     width: 32, height: 32, minWidth: 32,
-                    backgroundColor: "#FF6B35", color: "white",
+                    backgroundColor: "var(--primary-btn)", color: "white",
                     borderRadius: "50%", display: "flex",
                     alignItems: "center", justifyContent: "center",
                     fontSize: "0.85rem", fontWeight: 700
@@ -354,15 +361,16 @@ export default function RecipeDetail() {
                 <input type="text" value={commentText}
                   onChange={e => setCommentText(e.target.value)}
                   placeholder="Partagez votre avis..."
+                  aria-label="Votre commentaire"
                   style={{
-                    flex: 1, padding: "0.625rem 1rem",
+                    flex: 1, minWidth: 0, padding: "0.625rem 1rem",
                     borderRadius: "9999px", border: "1px solid #e5e7eb",
                     fontSize: "0.875rem", fontFamily: "Inter, sans-serif",
                     outline: "none"
                   }} />
-                <button type="submit" disabled={!commentText.trim() || submitting} style={{
-                  width: 36, height: 36, borderRadius: "50%",
-                  backgroundColor: "#FF6B35", color: "white",
+                <button type="submit" aria-label="Publier le commentaire" disabled={!commentText.trim() || submitting} style={{
+                  width: 40, height: 40, borderRadius: "50%",
+                  backgroundColor: "var(--primary-btn)", color: "white",
                   border: "none", cursor: "pointer",
                   display: "flex", alignItems: "center", justifyContent: "center",
                   opacity: !commentText.trim() ? 0.5 : 1, flexShrink: 0
@@ -376,7 +384,7 @@ export default function RecipeDetail() {
                 padding: "1rem", textAlign: "center", marginBottom: "1.5rem",
                 fontSize: "0.875rem", color: "#6b7280"
               }}>
-                <Link to="/connexion" style={{ color: "#FF6B35", fontWeight: 600 }}>
+                <Link to="/connexion" state={{ from: location }} style={{ color: "var(--primary-text)", fontWeight: 600 }}>
                   Connectez-vous
                 </Link>{" "}pour laisser un commentaire.
               </div>
@@ -396,12 +404,12 @@ export default function RecipeDetail() {
                             {ca?.fullName || "Utilisateur"}
                           </span>
                           <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-                            <span style={{ fontSize: "0.75rem", color: "#9ca3af" }}>
+                            <span style={{ fontSize: "0.75rem", color: "#6b7280" }}>
                               {new Date(comment.createdAt).toLocaleDateString("fr-FR")}
                             </span>
                             {(currentUser?.id === comment.authorId || isOwner) && (
-                              <button onClick={() => handleDeleteComment(comment.id)} style={{
-                                background: "none", border: "none", cursor: "pointer", color: "#9ca3af"
+                              <button onClick={() => handleDeleteComment(comment.id)} aria-label="Supprimer le commentaire" style={{
+                                background: "none", border: "none", cursor: "pointer", color: "#6b7280", padding: "0.5rem", margin: "-0.5rem"
                               }}>
                                 <Trash2 size={13} />
                               </button>
@@ -415,7 +423,7 @@ export default function RecipeDetail() {
                 })}
               </div>
             ) : (
-              <p style={{ textAlign: "center", color: "#9ca3af", fontSize: "0.875rem" }}>
+              <p style={{ textAlign: "center", color: "#6b7280", fontSize: "0.875rem" }}>
                 Soyez le premier à commenter !
               </p>
             )}
@@ -428,13 +436,13 @@ export default function RecipeDetail() {
           {/* Note */}
           <div style={card}>
             <h3 style={{ fontWeight: 700, color: "#111827", marginBottom: "0.5rem" }}>Donnez votre avis</h3>
-            <p style={{ fontSize: "0.8rem", color: "#9ca3af", marginBottom: "0.75rem" }}>
+            <p style={{ fontSize: "0.8rem", color: "#6b7280", marginBottom: "0.75rem" }}>
               {userRating > 0 ? `Votre note : ${userRating}/5` : "Notez cette recette :"}
             </p>
             <StarRating rating={userRating} size={28} interactive={!!currentUser} onRate={handleRate} />
             {!currentUser && (
-              <p style={{ fontSize: "0.75rem", color: "#9ca3af", marginTop: "0.5rem" }}>
-                <Link to="/connexion" style={{ color: "#FF6B35" }}>Connectez-vous</Link> pour noter
+              <p style={{ fontSize: "0.75rem", color: "#6b7280", marginTop: "0.5rem" }}>
+                <Link to="/connexion" state={{ from: location }} style={{ color: "var(--primary-text)" }}>Connectez-vous</Link> pour noter
               </p>
             )}
           </div>
@@ -445,7 +453,7 @@ export default function RecipeDetail() {
               <h3 style={{ fontWeight: 700, color: "#111827", marginBottom: "0.75rem" }}>Tags</h3>
               <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
                 {recipe.tags.map(tag => (
-                  <Link key={tag} to={`/recettes?q=${tag}`} style={{
+                  <Link key={tag} to={`/recettes?q=${encodeURIComponent(tag)}`} style={{
                     backgroundColor: "#fff7ed", color: "#ea580c",
                     padding: "0.25rem 0.75rem", borderRadius: "9999px",
                     fontSize: "0.8rem", fontWeight: 500, textDecoration: "none"
@@ -459,13 +467,13 @@ export default function RecipeDetail() {
           {author && (
             <div style={card}>
               <h3 style={{ fontWeight: 700, color: "#111827", marginBottom: "0.75rem" }}>Auteur</h3>
-              <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+              <Link to={`/profil/${author.username}`} style={{ display: "flex", alignItems: "center", gap: "0.75rem", textDecoration: "none" }}>
                 <Avatar user={author} size="md" />
                 <div>
                   <p style={{ fontWeight: 600, fontSize: "0.9rem", color: "#111827" }}>{author.fullName}</p>
-                  <p style={{ fontSize: "0.8rem", color: "#9ca3af" }}>@{author.username}</p>
+                  <p style={{ fontSize: "0.8rem", color: "#6b7280" }}>@{author.username}</p>
                 </div>
-              </div>
+              </Link>
               {author.bio && (
                 <p style={{ fontSize: "0.85rem", color: "#6b7280", marginTop: "0.75rem", lineHeight: 1.55 }}>
                   {author.bio}
@@ -482,9 +490,9 @@ export default function RecipeDetail() {
           <h2 style={{ fontSize: "1.5rem", fontWeight: 800, color: "#111827", marginBottom: "1.5rem" }}>
             Vous aimerez peut-être aussi
           </h2>
-          <div style={{
+          <div className="recipe-grid" style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))",
+            gridTemplateColumns: "repeat(auto-fill, minmax(min(300px, 100%), 1fr))",
             gap: "1.25rem"
           }}>
             {related.map(r => <RecipeCard key={r.id} recipe={r} />)}
@@ -500,7 +508,7 @@ function ActionBtn({ children, onClick, active = false, activeStyle = {} }) {
     <button onClick={onClick} style={{
       display: "inline-flex", alignItems: "center", gap: "0.5rem",
       padding: "0.5rem 1.25rem", borderRadius: "9999px",
-      border: "1px solid #e5e7eb", background: "white",
+      border: "1px solid #e5e7eb", backgroundColor: "white",
       fontSize: "0.875rem", fontWeight: 500, cursor: "pointer",
       color: "#374151", transition: "all 0.15s",
       ...(active ? activeStyle : {})

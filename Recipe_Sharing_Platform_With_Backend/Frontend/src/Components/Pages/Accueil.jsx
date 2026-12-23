@@ -1,9 +1,8 @@
 import { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { ArrowRight, ChevronRight } from "lucide-react";
 import { getRecipes } from "../../utils/api";
 import RecipeCard from "../ui/RecipeCard";
-import heroImg from "../../assets/hero.png";
 
 const CATEGORIES = [
   { label: "Tout", emoji: "🍽️" },
@@ -18,16 +17,25 @@ const CATEGORIES = [
   { label: "Sain", emoji: "🥦" },
 ];
 
+// Petites assiettes décoratives à droite du titre
+const PLATES = [
+  { emoji: "🍕", color: "#FFEDD5" },
+  { emoji: "🥗", color: "#D1FAE5" },
+  { emoji: "🍜", color: "#FEE2E2" },
+  { emoji: "🥞", color: "#EDE9FE" },
+  { emoji: "🍓", color: "#CFFAFE" },
+  { emoji: "🥧", color: "#FEF3C7" },
+];
+
 export default function Accueil() {
-  const navigate = useNavigate();
   const [activeCategory, setActiveCategory] = useState("Tout");
   const [recipes, setRecipes] = useState([]);
   const [email, setEmail] = useState("");
   const [subscribed, setSubscribed] = useState(false);
 
   useEffect(() => {
-    // Appel API : récupère les 6 meilleures recettes triées par note
-    getRecipes({ sortBy: "rating", limit: 6, status: "published" })
+    // Appel API : récupère les recettes les mieux notées (filtrées ensuite par catégorie)
+    getRecipes({ sortBy: "rating", limit: 50, status: "published" })
       .then((response) => {
         // L'API retourne { data: [...], total, page, ... }
         setRecipes(response.data || []);
@@ -40,14 +48,20 @@ export default function Accueil() {
     if (email.trim()) setSubscribed(true);
   }
 
-  const filteredRecipes = activeCategory === "Tout"
+  // On filtre toutes les recettes, puis on garde les 6 mieux notées
+  const filteredRecipes = (activeCategory === "Tout"
     ? recipes
     : recipes.filter((r) => {
         if (activeCategory === "Végétalien") return (r.tags || []).includes("vegan");
         if (activeCategory === "Rapide") return (r.prepTime + r.cookTime) <= 30;
         if (activeCategory === "Sain") return (r.tags || []).includes("healthy");
+        // "Italien" et "Asiatique" sont des tags, pas des catégories
+        if (activeCategory === "Italien") return (r.tags || []).includes("italien");
+        if (activeCategory === "Asiatique")
+          return (r.tags || []).some((t) => ["asiatique", "japonais", "chinois", "thaï"].includes(t));
         return r.category === activeCategory;
-      });
+      })
+  ).slice(0, 6);
   return (
     <div>
       {/* ── Hero ─────────────────────────────────────────────── */}
@@ -58,17 +72,13 @@ export default function Accueil() {
         alignItems: "center",
         overflow: "hidden"
       }}>
-        {/* Image de fond */}
-        <div style={{ position: "absolute", inset: 0 }}>
-          <img
-            src={heroImg}
-            alt="Hero CookShare"
-            style={{ width: "100%", height: "100%", objectFit: "cover" }}
-          />
-          <div style={{
-            position: "absolute", inset: 0,
-            background: "linear-gradient(to right, rgba(124,45,18,0.85) 0%, rgba(154,52,18,0.65) 50%, transparent 100%)"
-          }} />
+        {/* Fond et assiettes décoratives */}
+        <div className="hero-bg" aria-hidden="true">
+          <div className="hero-plates">
+            {PLATES.map((plate) => (
+              <span key={plate.emoji} style={{ backgroundColor: plate.color }}>{plate.emoji}</span>
+            ))}
+          </div>
         </div>
 
         <div style={{
@@ -91,7 +101,7 @@ export default function Accueil() {
           <h1 style={{
             fontSize: "clamp(2rem, 5vw, 3.5rem)",
             fontWeight: 800, color: "white",
-            lineHeight: 1.1, maxWidth: "28rem",
+            lineHeight: 1.1, maxWidth: "40rem",
             marginBottom: "1rem",
             letterSpacing: "-0.03em"
           }}>
@@ -109,7 +119,7 @@ export default function Accueil() {
           <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
             <Link to="/recettes" style={{
               display: "inline-flex", alignItems: "center", gap: "0.5rem",
-              backgroundColor: "#FF6B35", color: "white",
+              backgroundColor: "var(--primary-btn)", color: "white",
               padding: "0.75rem 1.5rem", borderRadius: "9999px",
               fontWeight: 700, fontSize: "0.9rem",
               textDecoration: "none",
@@ -137,11 +147,10 @@ export default function Accueil() {
       <div style={{ maxWidth: 1280, margin: "0 auto", padding: "2.5rem 1.5rem" }}>
 
         {/* Filtres catégories */}
-        <div style={{
+        <div className="category-pills" style={{
           display: "flex", gap: "0.5rem",
-          overflowX: "auto", paddingBottom: "0.5rem",
-          marginBottom: "2.5rem",
-          scrollbarWidth: "none"
+          overflowX: "auto", padding: "0.25rem 1.5rem 0.75rem",
+          margin: "0 -1.5rem 2rem"
         }}>
           {CATEGORIES.map((cat) => {
             const active = activeCategory === cat.label;
@@ -149,6 +158,7 @@ export default function Accueil() {
               <button
                 key={cat.label}
                 onClick={() => setActiveCategory(cat.label)}
+                aria-pressed={active}
                 style={{
                   display: "inline-flex", alignItems: "center",
                   gap: "0.375rem",
@@ -157,7 +167,7 @@ export default function Accueil() {
                   fontSize: "0.875rem", fontWeight: 500,
                   whiteSpace: "nowrap", flexShrink: 0,
                   border: active ? "none" : "1px solid #e5e7eb",
-                  backgroundColor: active ? "#FF6B35" : "white",
+                  backgroundColor: active ? "var(--primary-btn)" : "white",
                   color: active ? "white" : "#4b5563",
                   cursor: "pointer",
                   boxShadow: active ? "0 2px 8px rgba(255,107,53,0.3)" : "none",
@@ -175,7 +185,7 @@ export default function Accueil() {
         <section>
           <div style={{
             display: "flex", alignItems: "flex-end",
-            justifyContent: "space-between", marginBottom: "1.5rem"
+            justifyContent: "space-between", gap: "1rem", marginBottom: "1.5rem"
           }}>
             <div>
               <h2 style={{
@@ -190,7 +200,8 @@ export default function Accueil() {
             </div>
             <Link to="/recettes" style={{
               display: "inline-flex", alignItems: "center", gap: "0.25rem",
-              color: "#FF6B35", fontSize: "0.875rem", fontWeight: 600,
+              whiteSpace: "nowrap", flexShrink: 0,
+              color: "var(--primary-text)", fontSize: "0.875rem", fontWeight: 600,
               textDecoration: "none"
             }}>
               Voir tout <ChevronRight size={15} />
@@ -198,9 +209,9 @@ export default function Accueil() {
           </div>
 
           {filteredRecipes.length > 0 ? (
-            <div style={{
+            <div className="recipe-grid" style={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))",
+              gridTemplateColumns: "repeat(auto-fill, minmax(min(320px, 100%), 1fr))",
               gap: "1.5rem"
             }}>
               {filteredRecipes.map((recipe) => (
@@ -208,7 +219,7 @@ export default function Accueil() {
               ))}
             </div>
           ) : (
-            <div style={{ textAlign: "center", padding: "4rem 0", color: "#9ca3af" }}>
+            <div style={{ textAlign: "center", padding: "4rem 0", color: "#6b7280" }}>
               <div style={{ fontSize: "3.5rem", marginBottom: "0.75rem" }}>🍽️</div>
               <p style={{ fontSize: "1.1rem", fontWeight: 500 }}>
                 Aucune recette dans cette catégorie
@@ -219,16 +230,16 @@ export default function Accueil() {
       </div>
 
       {/* ── Newsletter ──────────────────────────────────────────── */}
-      <div style={{ maxWidth: 1280, margin: "0 auto", padding: "0 1.5rem 5rem" }}>
+      <div style={{ maxWidth: 1280, margin: "0 auto", padding: "0 1.5rem 2rem" }}>
         <section style={{
           backgroundColor: "#1f2937",
           borderRadius: "1.5rem",
-          padding: "3.5rem 2rem",
+          padding: "3rem 1.5rem",
           textAlign: "center"
         }}>
           <div style={{ fontSize: "3rem", marginBottom: "1rem" }}>📬</div>
           <h2 style={{
-            fontSize: "1.875rem", fontWeight: 800,
+            fontSize: "clamp(1.375rem, 4vw, 1.875rem)", fontWeight: 800,
             color: "white", marginBottom: "0.75rem"
           }}>
             Recevez l'inspiration culinaire chaque semaine
@@ -259,6 +270,7 @@ export default function Accueil() {
               <input
                 type="email"
                 placeholder="votre@email.com"
+                aria-label="Votre adresse email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
@@ -275,7 +287,7 @@ export default function Accueil() {
                 }}
               />
               <button type="submit" style={{
-                backgroundColor: "#FF6B35",
+                backgroundColor: "var(--primary-btn)",
                 color: "white",
                 padding: "0.75rem 1.5rem",
                 borderRadius: "9999px",

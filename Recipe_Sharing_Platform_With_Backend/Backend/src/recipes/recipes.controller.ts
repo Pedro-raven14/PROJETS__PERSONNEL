@@ -42,6 +42,7 @@ import { CreateRecipeDto } from './dto/create-recipe.dto';
 import { UpdateRecipeDto } from './dto/update-recipe.dto';
 import { FilterRecipeDto } from './dto/filter-recipe.dto';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
+import { OptionalJwtAuthGuard } from '../common/guards/optional-jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { User } from '../users/user.entity';
 
@@ -56,12 +57,13 @@ export class RecipesController {
    * @Query() dto → extrait et valide tous les query params en FilterRecipeDto.
    * @Request() req → pour récupérer l'utilisateur connecté OPTIONNELLEMENT.
    *
-   * POURQUOI pas @UseGuards ici ?
+   * POURQUOI OptionalJwtAuthGuard et pas JwtAuthGuard ?
    * Les recettes sont publiques. Mais si l'utilisateur est connecté,
    * on veut enrichir les données avec isFavorite.
-   * On lit manuellement req.user sans forcer l'authentification.
+   * Ce guard remplit req.user sans forcer l'authentification.
    */
   @Get()
+  @UseGuards(OptionalJwtAuthGuard)
   @ApiOperation({ summary: 'Lister les recettes avec filtres et pagination' })
   findAll(@Query() filters: FilterRecipeDto, @Request() req) {
     const currentUserId = req.user?.id;
@@ -73,6 +75,7 @@ export class RecipesController {
    * Doit être AVANT /recipes/:id !
    */
   @Get('user/:userId')
+  @UseGuards(OptionalJwtAuthGuard)
   @ApiOperation({ summary: 'Recettes d\'un utilisateur spécifique' })
   findByUser(@Param('userId') userId: string, @Request() req) {
     const currentUserId = req.user?.id;
@@ -83,6 +86,7 @@ export class RecipesController {
    * GET /recipes/:id
    */
   @Get(':id')
+  @UseGuards(OptionalJwtAuthGuard)
   @ApiOperation({ summary: 'Détail d\'une recette' })
   @ApiResponse({ status: 404, description: 'Recette introuvable' })
   findOne(@Param('id') id: string, @Request() req) {

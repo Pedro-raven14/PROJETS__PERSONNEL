@@ -129,10 +129,11 @@ export default function Register() {
                   onChange={e => setField("password", e.target.value)}
                   placeholder="••••••••"
                   style={inp(errors.password, { paddingRight: "3rem" })} />
-                <button type="button" onClick={() => setShowPw(!showPw)} style={{
-                  position: "absolute", right: "0.875rem", top: "50%",
+                <button type="button" onClick={() => setShowPw(!showPw)}
+                  aria-label={showPw ? "Masquer le mot de passe" : "Afficher le mot de passe"} style={{
+                  position: "absolute", right: "0.375rem", padding: "0.5rem", top: "50%",
                   transform: "translateY(-50%)", background: "none",
-                  border: "none", cursor: "pointer", color: "#9ca3af"
+                  border: "none", cursor: "pointer", color: "#6b7280"
                 }}>
                   {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
@@ -164,10 +165,11 @@ export default function Register() {
                   onChange={e => setField("confirmPassword", e.target.value)}
                   placeholder="••••••••"
                   style={inp(errors.confirmPassword, { paddingRight: "3rem" })} />
-                <button type="button" onClick={() => setShowConfirm(!showConfirm)} style={{
-                  position: "absolute", right: "0.875rem", top: "50%",
+                <button type="button" onClick={() => setShowConfirm(!showConfirm)}
+                  aria-label={showConfirm ? "Masquer le mot de passe" : "Afficher le mot de passe"} style={{
+                  position: "absolute", right: "0.375rem", padding: "0.5rem", top: "50%",
                   transform: "translateY(-50%)", background: "none",
-                  border: "none", cursor: "pointer", color: "#9ca3af"
+                  border: "none", cursor: "pointer", color: "#6b7280"
                 }}>
                   {showConfirm ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
@@ -182,9 +184,9 @@ export default function Register() {
                   style={{ accentColor: "#FF6B35", width: 15, height: 15, marginTop: 2 }} />
                 <span>
                   J'accepte les{" "}
-                  <a href="#" style={{ color: "#FF6B35" }}>conditions d'utilisation</a>{" "}
+                  <a href="#" style={{ color: "var(--primary-text)" }}>conditions d'utilisation</a>{" "}
                   et la{" "}
-                  <a href="#" style={{ color: "#FF6B35" }}>politique de confidentialité</a>
+                  <a href="#" style={{ color: "var(--primary-text)" }}>politique de confidentialité</a>
                 </span>
               </label>
               {errors.acceptTerms && (
@@ -193,7 +195,7 @@ export default function Register() {
             </div>
 
             <button type="submit" disabled={loading} style={{
-              width: "100%", backgroundColor: "#FF6B35", color: "white",
+              width: "100%", backgroundColor: "var(--primary-btn)", color: "white",
               padding: "0.875rem", borderRadius: "9999px", border: "none",
               cursor: loading ? "not-allowed" : "pointer", fontWeight: 700,
               fontSize: "0.9rem", opacity: loading ? 0.7 : 1,
@@ -205,7 +207,7 @@ export default function Register() {
 
           <p style={{ textAlign: "center", fontSize: "0.875rem", color: "#6b7280", marginTop: "1.5rem" }}>
             Déjà un compte ?{" "}
-            <Link to="/connexion" style={{ color: "#FF6B35", fontWeight: 700, textDecoration: "none" }}>
+            <Link to="/connexion" style={{ color: "var(--primary-text)", fontWeight: 700, textDecoration: "none" }}>
               Se connecter
             </Link>
           </p>
@@ -217,13 +219,13 @@ export default function Register() {
 
 function Field({ label, error, children }) {
   return (
-    <div>
-      <label style={{ display: "block", fontSize: "0.875rem", fontWeight: 500, color: "#374151", marginBottom: "0.375rem" }}>
+    <label style={{ display: "block" }}>
+      <span style={{ display: "block", fontSize: "0.875rem", fontWeight: 500, color: "#374151", marginBottom: "0.375rem" }}>
         {label}
-      </label>
+      </span>
       {children}
       {error && <p style={{ fontSize: "0.75rem", color: "#ef4444", marginTop: "0.25rem" }}>{error}</p>}
-    </div>
+    </label>
   );
 }
 

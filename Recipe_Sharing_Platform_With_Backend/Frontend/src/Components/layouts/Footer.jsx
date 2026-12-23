@@ -38,7 +38,7 @@ export default function Footer() {
   ];
 
   return (
-    <footer style={{ backgroundColor: "#111827", color: "#d1d5db", marginTop: "5rem" }}>
+    <footer style={{ backgroundColor: "#111827", color: "#d1d5db", marginTop: "2rem" }}>
       <div style={{ maxWidth: 1280, margin: "0 auto", padding: "3rem 1.5rem" }}>
         <div style={{
           display: "grid",
