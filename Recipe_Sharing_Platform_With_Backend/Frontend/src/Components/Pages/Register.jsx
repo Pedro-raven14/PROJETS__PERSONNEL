@@ -183,10 +183,7 @@ export default function Register() {
                   onChange={e => setField("acceptTerms", e.target.checked)}
                   style={{ accentColor: "#FF6B35", width: 15, height: 15, marginTop: 2 }} />
                 <span>
-                  J'accepte les{" "}
-                  <a href="#" style={{ color: "var(--primary-text)" }}>conditions d'utilisation</a>{" "}
-                  et la{" "}
-                  <a href="#" style={{ color: "var(--primary-text)" }}>politique de confidentialité</a>
+                  J'accepte les conditions d'utilisation et la politique de confidentialité
                 </span>
               </label>
               {errors.acceptTerms && (

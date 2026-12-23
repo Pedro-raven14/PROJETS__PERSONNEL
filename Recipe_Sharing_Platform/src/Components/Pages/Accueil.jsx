@@ -88,7 +88,7 @@ export default function Accueil() {
             padding: "0.4rem 1rem",
             fontSize: "0.875rem", fontWeight: 500, marginBottom: "1.5rem"
           }}>
-            🍴 +10 000 recettes partagées
+            🍴 Des recettes maison à partager
           </div>
 
           <h1 style={{

@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useParams, useSearchParams, Link, useNavigate } from "react-router-dom";
-import { Edit2, Plus, Trash2, Heart, BookOpen, Settings, UserPlus } from "lucide-react";
+import { Edit2, Plus, Trash2, Heart, BookOpen, Settings } from "lucide-react";
 import {
   getUserByUsernameApi,
   getRecipesByUser,
@@ -15,7 +15,6 @@ import RecipeCard from "../ui/RecipeCard";
 const TABS = [
   { id: "recipes",       label: "Mes recettes",  icon: <BookOpen size={15} /> },
   { id: "favorites",     label: "Favoris",        icon: <Heart size={15} /> },
-  { id: "abonnements",   label: "Abonnements",    icon: <UserPlus size={15} /> },
   { id: "settings",      label: "Paramètres",     icon: <Settings size={15} /> },
 ];
 
@@ -198,9 +197,7 @@ export default function Profile() {
             {/* Stats */}
             <div className="profile-stats" style={{ display: "flex", gap: "1.5rem", marginTop: "0.875rem" }}>
               {[
-                { value: published.length, label: "Recettes" },
-                { value: "1,2K", label: "Abonnés" },
-                { value: "89", label: "Abonnements" },
+                { value: published.length, label: published.length > 1 ? "Recettes" : "Recette" },
               ].map(stat => (
                 <div key={stat.label}>
                   <span style={{ fontSize: "1.1rem", fontWeight: 800, color: "#111827" }}>
@@ -219,7 +216,7 @@ export default function Profile() {
 
           {/* Boutons */}
           <div className="profile-actions" style={{ display: "flex", gap: "0.625rem", flexShrink: 0 }}>
-            {isOwn ? (
+            {isOwn && (
               <button onClick={() => setActiveTab("settings")} style={{
                 display: "inline-flex", alignItems: "center", gap: "0.375rem",
                 border: "1px solid #e5e7eb", borderRadius: "9999px",
@@ -227,16 +224,6 @@ export default function Profile() {
                 background: "white", cursor: "pointer", color: "#374151",
               }}>
                 <Edit2 size={13} /> Modifier
-              </button>
-            ) : (
-              <button onClick={() => addToast("Les abonnements arrivent bientôt.", "info")} style={{
-                display: "inline-flex", alignItems: "center", gap: "0.375rem",
-                backgroundColor: "var(--primary-btn)", color: "white",
-                border: "none", borderRadius: "9999px",
-                padding: "0.5rem 1.25rem", fontSize: "0.875rem", fontWeight: 600,
-                cursor: "pointer",
-              }}>
-                Suivre
               </button>
             )}
           </div>
@@ -371,14 +358,6 @@ export default function Profile() {
                 ))}
               </div>
             )}
-          </div>
-        )}
-
-        {/* Abonnements */}
-        {activeTab === "abonnements" && (
-          <div style={{ paddingBottom: "3rem" }}>
-            <EmptyState emoji="👥" title="Abonnements"
-              subtitle="Cette fonctionnalité sera disponible prochainement." />
           </div>
         )}
 
