@@ -65,7 +65,7 @@ export default function Footer() {
           borderTop: "1px solid #374151",
           textAlign: "center", fontSize: "0.825rem", color: "#6b7280"
         }}>
-          © 2026 CookShare. Tous droits réservés. Fait avec ❤️ pour les gourmands.
+          © 2026 CookShare. Tous droits réservés. Fait par Pedro AKPAOKA.
         </div>
       </div>
     </footer>

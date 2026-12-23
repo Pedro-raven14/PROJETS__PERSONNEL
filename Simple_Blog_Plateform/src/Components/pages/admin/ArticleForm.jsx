@@ -31,7 +31,7 @@ export default function ArticleForm({ article, onClose }) {
     excerpt: article?.excerpt || "",
     content: article?.content || "",
     categoryId: article?.categoryId || categories[0]?.id || "",
-    author: article?.author || "Alex Dupont",
+    author: article?.author || "Pedro AKPAOKA",
     date: article?.date || new Date().toISOString().split("T")[0],
     readTime: article?.readTime || 5,
     status: article?.status || "draft",

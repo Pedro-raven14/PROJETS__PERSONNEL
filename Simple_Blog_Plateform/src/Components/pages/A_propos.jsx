@@ -39,7 +39,7 @@ export default function APropos() {
         className="text-4xl sm:text-5xl font-black mb-4 leading-tight"
         style={{ color: "var(--color-text)" }}
       >
-        Salut, moi c'est Alex 👋
+        Salut, moi c'est Pedro 👋
       </h1>
 
       <p className="text-base leading-relaxed mb-10" style={{ color: "var(--color-text-muted)" }}>

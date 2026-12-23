@@ -11,7 +11,7 @@ const BlogContext = createContext(null);
 
 // ─── Clés LocalStorage ────────────────────────────────────────────────────────
 const KEYS = {
-  articles: "myblog_articles",
+  articles: "myblog_articles_v2", // v2 : auteur des articles de démo corrigé
   categories: "myblog_categories",
   comments: "myblog_comments",
   theme: "myblog_theme",
@@ -81,7 +81,7 @@ export function BlogProvider({ children }) {
             .join("")
             .toUpperCase()
             .slice(0, 2)
-        : "AD",
+        : "PA",
     };
     setArticles((prev) => [newArticle, ...prev]);
     return newArticle;
