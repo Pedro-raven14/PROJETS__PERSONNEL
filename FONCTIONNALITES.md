@@ -2,15 +2,16 @@
 
 ## Fonctionnalités
 
-- **Comptage de caractères en temps réel** — affiche le nombre total de caractères saisis
-- **Option espaces** — possibilité d'inclure ou d'exclure les espaces du comptage de caractères via une checkbox
-- **Comptage de mots** — détecte et compte les mots séparés par la ponctuation et les espaces
-- **Comptage de phrases** — détecte les phrases terminées par `.`, `!`, `?` ou un saut de ligne
-- **Comptage de paragraphes** — détecte les blocs de texte séparés par une ligne vide
-- **Temps de lecture estimé** — calcule le temps de lecture basé sur une vitesse moyenne de 200 mots par minute
-- **Densité de mots-clés** — liste les 10 mots les plus fréquents du texte avec leur nombre d'occurrences, leur pourcentage et une barre de progression visuelle (les mots vides français sont exclus)
-- **Copier le texte** — copie le contenu du textarea dans le presse-papiers en un clic, avec un retour visuel "✓ Copié !" pendant 2 secondes
-- **Effacer le texte** — vide le textarea en un clic
+- **Comptage en temps réel** — mots, caractères, phrases et paragraphes, affichés sur des post-it de couleur à côté du texte
+- **Option espaces** — une case à cocher pour inclure ou exclure les espaces du nombre de caractères
+- **Temps de lecture estimé** — basé sur une vitesse moyenne de 200 mots par minute
+- **Mots les plus utilisés** — les 10 mots les plus fréquents avec leur nombre d'occurrences, leur pourcentage et une barre comparée au premier mot (les mots vides français sont exclus)
+- **Copier le texte** — copie dans le presse-papiers, avec un retour visuel "Copié !" pendant 2 secondes
+- **Effacer et récupérer** — vide la page en un clic, avec un bouton pour récupérer le texte effacé par erreur
+- **Texte d'exemple** — un bouton pour essayer l'application sans rien écrire
+- **Sauvegarde automatique** — le texte est gardé dans le `localStorage` et retrouvé après un rechargement
+- **Design cahier d'écolier** — page lignée avec marge rouge en mode clair, ardoise en mode sombre (selon le réglage de l'appareil)
+- **Responsive mobile** — résultats à côté du texte sur ordinateur, en dessous sur téléphone
 
 ---
 

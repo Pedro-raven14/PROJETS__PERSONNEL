@@ -1,79 +1,67 @@
 import { useMemo } from "react";
+import { compter } from "../utils/analyse";
 
-const VITESSE_LECTURE_MPM = 200; // mots par minute, vitesse moyenne adulte
+const PostIt = ({ couleur, valeur, nom }) => {
+  return (
+    <div className={`postit ${couleur}`}>
+      <p className="postit-valeur">{valeur}</p>
+      <p>{nom}</p>
+    </div>
+  );
+};
 
-const Compteurs = ({ espace, texte }) => {
-  const { sansespace, phrases, mots, paragraphes, tempsLecture } = useMemo(() => {
-    const sansespace = texte.replace(/\s/g, "");
+const Compteurs = ({ texte, avecEspaces, changerEspaces }) => {
+  const resultat = useMemo(() => compter(texte), [texte]);
 
-    const phrases = texte
-      .split(/[.!?]+|\n+/)
-      .filter((phrase) => phrase.trim().length > 0);
+  const caracteres = avecEspaces
+    ? resultat.caracteres
+    : resultat.caracteresSansEspaces;
 
-    // Tiret échappé (\-) pour éviter le range ASCII implicite
-    const mots = texte
-      .split(/[,;:!?.' "/*\-+`|`$%]+|\n+/)
-      .filter((mot) => mot.trim().length > 0);
-
-    // Un paragraphe = bloc de texte séparé par une ou plusieurs lignes vides
-    const paragraphes = texte
-      .split(/\n{2,}/)
-      .filter((p) => p.trim().length > 0);
-
-    // Temps de lecture basé sur le nombre de mots
-    const minutesExactes = mots.length / VITESSE_LECTURE_MPM;
-    const minutes = Math.floor(minutesExactes);
-    const secondes = Math.round((minutesExactes - minutes) * 60);
-    const tempsLecture =
-      mots.length === 0
-        ? "0 sec"
-        : minutes > 0
-        ? `${minutes} min ${secondes > 0 ? secondes + " sec" : ""}`.trim()
-        : `${secondes} sec`;
-
-    return { sansespace, phrases, mots, paragraphes, tempsLecture };
-  }, [texte]);
+  // 12345 devient "12 345", et on ajoute un "s" à partir de 2
+  const nombre = (valeur) => valeur.toLocaleString("fr-FR");
+  const pluriel = (mot, valeur) => (valeur > 1 ? mot + "s" : mot);
 
   return (
-    <div className="mt-8 px-4 md:px-8">
-      {/* Ligne 1 : lettres, mots, phrases */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="boxi bg-secondary">
-          <p className="font-bold text-3xl sm:text-4xl">
-            {espace
-              ? texte.length.toString().padStart(2, "0")
-              : sansespace.length.toString().padStart(2, "0")}
-          </p>
-          <p className="mt-3 font-bold text-xl sm:text-3xl">Total de lettres</p>
-        </div>
-        <div className="boxi bg-warning">
-          <p className="font-bold text-3xl sm:text-4xl">
-            {mots.length.toString().padStart(2, "0")}
-          </p>
-          <p className="mt-3 font-bold text-xl sm:text-3xl">Total de mots</p>
-        </div>
-        <div className="boxi bg-accent">
-          <p className="font-bold text-3xl sm:text-4xl">
-            {phrases.length.toString().padStart(2, "0")}
-          </p>
-          <p className="mt-3 font-bold text-xl sm:text-3xl">Total de phrases</p>
+    <section aria-label="Résultats">
+      <div className="grid grid-cols-2 gap-3">
+        <PostIt
+          couleur="jaune"
+          valeur={nombre(resultat.mots)}
+          nom={pluriel("mot", resultat.mots)}
+        />
+        <PostIt
+          couleur="rose"
+          valeur={nombre(caracteres)}
+          nom={pluriel("caractère", caracteres)}
+        />
+        <PostIt
+          couleur="turquoise"
+          valeur={nombre(resultat.phrases)}
+          nom={pluriel("phrase", resultat.phrases)}
+        />
+        <PostIt
+          couleur="bleu"
+          valeur={nombre(resultat.paragraphes)}
+          nom={pluriel("paragraphe", resultat.paragraphes)}
+        />
+        <div className="col-span-2">
+          <PostIt
+            couleur="vert"
+            valeur={resultat.tempsLecture}
+            nom="de lecture environ"
+          />
         </div>
       </div>
 
-      {/* Ligne 2 : paragraphes, temps de lecture */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
-        <div className="boxi bg-info">
-          <p className="font-bold text-3xl sm:text-4xl">
-            {paragraphes.length.toString().padStart(2, "0")}
-          </p>
-          <p className="mt-3 font-bold text-xl sm:text-3xl">Total de paragraphes</p>
-        </div>
-        <div className="boxi bg-success">
-          <p className="font-bold text-3xl sm:text-4xl">{tempsLecture}</p>
-          <p className="mt-3 font-bold text-xl sm:text-3xl">Temps de lecture</p>
-        </div>
-      </div>
-    </div>
+      <label className="case">
+        <input
+          type="checkbox"
+          checked={avecEspaces}
+          onChange={changerEspaces}
+        />
+        Compter aussi les espaces
+      </label>
+    </section>
   );
 };
 
