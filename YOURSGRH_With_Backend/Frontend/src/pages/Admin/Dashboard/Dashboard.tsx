@@ -5,7 +5,7 @@ import {
 } from "lucide-react";
 import axios from "axios";
 import {
-  AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip,
+  XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, PieChart, Pie, Cell, BarChart, Bar,
 } from "recharts";
 import { useNavigate } from "react-router-dom";
@@ -213,19 +213,13 @@ const Dashboard = () => {
             <p style={{ color: "var(--color-muted-foreground)", fontSize: "0.875rem" }}>Aucune donnée disponible</p>
           ) : (
             <ResponsiveContainer width="100%" height={240}>
-              <AreaChart data={contratData}>
-                <defs>
-                  <linearGradient id="colorContrat" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%"  stopColor="var(--color-primary)" stopOpacity={0.15} />
-                    <stop offset="95%" stopColor="var(--color-primary)" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
+              <BarChart data={contratData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
                 <XAxis dataKey="type" tick={{ fontSize: 12, fill: "var(--color-muted-foreground)" }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 12, fill: "var(--color-muted-foreground)" }} axisLine={false} tickLine={false} />
-                <Tooltip contentStyle={{ borderRadius: 8, border: "1px solid var(--color-border)" }} />
-                <Area type="monotone" dataKey="total" stroke="var(--color-primary)" strokeWidth={2} fill="url(#colorContrat)" name="Contrats" />
-              </AreaChart>
+                <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: "var(--color-muted-foreground)" }} axisLine={false} tickLine={false} />
+                <Tooltip cursor={{ fill: "var(--color-muted)" }} contentStyle={{ borderRadius: 8, border: "1px solid var(--color-border)" }} />
+                <Bar dataKey="total" fill="var(--color-primary)" radius={[4, 4, 0, 0]} maxBarSize={64} name="Contrats" />
+              </BarChart>
             </ResponsiveContainer>
           )}
         </div>

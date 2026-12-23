@@ -14,7 +14,7 @@ const Header = () => {
             </code>
           </div>
         </div>
-        <code className="text-[#0808c5] text-sm hover:underline">
+        <code className="text-blue-400 text-sm">
           Pedro personnellae
         </code>
       </div>
