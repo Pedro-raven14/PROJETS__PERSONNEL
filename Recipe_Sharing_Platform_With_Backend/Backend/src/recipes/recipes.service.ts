@@ -76,11 +76,16 @@ export class RecipesService {
 
     /**
      * Par défaut, on n'affiche que les recettes publiées.
-     * Mais si le statut est explicitement demandé (ex: status=draft),
-     * on l'utilise.
+     * Avec status=draft, on ne renvoie que les brouillons de l'utilisateur
+     * connecté : un brouillon est privé.
      */
     const statusFilter = status || 'published';
     qb.where('recipe.status = :status', { status: statusFilter });
+    if (statusFilter === 'draft') {
+      qb.andWhere('recipe.authorId = :currentUserId', {
+        currentUserId: currentUserId ?? null,
+      });
+    }
 
     /**
      * Recherche full-text avec ILIKE (insensible à la casse).
@@ -138,9 +143,14 @@ export class RecipesService {
      * Filtre par régime alimentaire (tag).
      * Les tags sont stockés comme "vegan,healthy,français" (simple-array).
      * On cherche si la chaîne contient le tag demandé.
+     * "Végétalien" et "vegan" veulent dire la même chose : on cherche les deux.
      */
     if (diet) {
-      qb.andWhere('recipe.tags ILIKE :diet', { diet: `%${diet}%` });
+      const vegan = ['vegan', 'végétalien'];
+      const tags = vegan.includes(diet.toLowerCase()) ? vegan : [diet];
+      qb.andWhere('recipe.tags ILIKE ANY(:diets)', {
+        diets: tags.map((tag) => `%${tag}%`),
+      });
     }
 
     // ── Tri ──────────────────────────────────────────────────────────────────
@@ -218,7 +228,8 @@ export class RecipesService {
       relations: ['author', 'comments', 'comments.author'],
     });
 
-    if (!recipe) {
+    // Un brouillon n'est visible que par son auteur (404 pour les autres)
+    if (!recipe || !this.canSee(recipe, currentUserId)) {
       throw new NotFoundException(`Recette #${id} introuvable`);
     }
 
@@ -310,7 +321,11 @@ export class RecipesService {
 
   async findByUser(userId: string, currentUserId?: string) {
     const recipes = await this.recipesRepository.find({
-      where: { authorId: userId },
+      // Les brouillons ne sont renvoyés qu'à leur auteur
+      where:
+        userId === currentUserId
+          ? { authorId: userId }
+          : { authorId: userId, status: 'published' },
       relations: ['author'],
       order: { createdAt: 'DESC' },
     });
@@ -326,6 +341,11 @@ export class RecipesService {
     return recipes;
   }
 
+  /** Une recette publiée est visible par tous, un brouillon par son auteur. */
+  private canSee(recipe: Recipe, userId?: string): boolean {
+    return recipe.status === 'published' || recipe.authorId === userId;
+  }
+
   // ─── TOGGLE FAVORI ─────────────────────────────────────────────────────────
 
   async toggleFavorite(recipeId: string, userId: string) {
@@ -333,7 +353,7 @@ export class RecipesService {
     const recipe = await this.recipesRepository.findOne({
       where: { id: recipeId },
     });
-    if (!recipe) {
+    if (!recipe || !this.canSee(recipe, userId)) {
       throw new NotFoundException(`Recette #${recipeId} introuvable`);
     }
 
