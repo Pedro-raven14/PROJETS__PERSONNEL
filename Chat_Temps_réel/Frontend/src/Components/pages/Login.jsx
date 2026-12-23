@@ -1,264 +1,113 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { MessageSquare, Loader } from 'lucide-react';
+import { MessageSquare, Eye, EyeOff, Check } from 'lucide-react';
 import { useAuth } from '../../Context/AuthContext';
 
 const AVATAR_COLORS = [
-  { id: 'violet',  hex: '#6c5ce7' },
-  { id: 'emerald', hex: '#00b894' },
-  { id: 'orange',  hex: '#e17055' },
-  { id: 'blue',    hex: '#0984e3' },
-  { id: 'pink',    hex: '#fd79a8' },
-  { id: 'yellow',  hex: '#fdcb6e' },
-  { id: 'purple',  hex: '#a29bfe' },
+  { nom: 'Violet',  hex: '#6c5ce7' },
+  { nom: 'Vert',    hex: '#00b894' },
+  { nom: 'Orange',  hex: '#e17055' },
+  { nom: 'Bleu',    hex: '#0984e3' },
+  { nom: 'Rose',    hex: '#fd79a8' },
+  { nom: 'Jaune',   hex: '#fdcb6e' },
+  { nom: 'Lavande', hex: '#a29bfe' },
 ];
 
-// Palette — valeurs hex directes, aucune dépendance CSS
-const S = {
-  bgPage:    '#1a1a2e',
-  bgCard:    '#16162a',
-  bgInput:   '#12121f',
-  bgTabOff:  '#12121f',
-  border:    '#2a2a45',
-  accent:    '#6c5ce7',
-  accentHov: '#5a4dd6',
-  danger:    '#e17055',
-  textPri:   '#ffffff',
-  textSec:   '#b0b0c0',
-  textMuted: '#6b6b8a',
-};
-
 const Login = () => {
-  const [tab, setTab]                     = useState('login');
-  const [username, setUsername]           = useState('');
-  const [password, setPassword]           = useState('');
-  const [selectedColor, setSelectedColor] = useState(AVATAR_COLORS[0].hex);
-  const [localError, setLocalError]       = useState('');
-  const [focusedField, setFocusedField]   = useState('');
+  const [tab, setTab]                   = useState('login');
+  const [username, setUsername]         = useState('');
+  const [password, setPassword]         = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [color, setColor]               = useState(AVATAR_COLORS[0].hex);
+  const [localError, setLocalError]     = useState('');
 
   const { login, register, loading, error, clearError } = useAuth();
-  const navigate = useNavigate();
-
-  const handleChange = (setter) => (e) => {
-    setter(e.target.value);
-    setLocalError('');
-    clearError();
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    const trimmed = username.trim();
-    if (!trimmed || trimmed.length < 2) { setLocalError('Minimum 2 caractères pour le pseudo.'); return; }
-    if (!password || password.length < 6) { setLocalError('Minimum 6 caractères pour le mot de passe.'); return; }
-    const result = tab === 'login'
-      ? await login(trimmed, password)
-      : await register(trimmed, password, selectedColor);
-    if (result.success) navigate('/chat');
-  };
-
+  const isLogin      = tab === 'login';
   const displayError = localError || error;
 
-  // Style des inputs avec focus géré manuellement
-  const getInputStyle = (field) => ({
-    width: '100%',
-    padding: '12px 16px',
-    fontSize: 14,
-    borderRadius: 8,
-    outline: 'none',
-    backgroundColor: S.bgInput,
-    border: `1.5px solid ${
-      displayError ? S.danger
-      : focusedField === field ? S.accent
-      : S.border
-    }`,
-    color: S.textPri,
-    display: 'block',
-  });
+  const resetError = () => { setLocalError(''); clearError(); };
+
+  // Une fois connecté, PublicRoute (Container.jsx) redirige tout seul vers /chat
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    const pseudo = username.trim();
+    if (pseudo.length < 2)   { setLocalError('Le pseudo doit contenir au moins 2 caractères.'); return; }
+    if (password.length < 6) { setLocalError('Le mot de passe doit contenir au moins 6 caractères.'); return; }
+    if (isLogin) login(pseudo, password);
+    else register(pseudo, password, color);
+  };
 
   return (
-    <div style={{
-      width: '100vw',
-      height: '100vh',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      background: `radial-gradient(ellipse at 60% 40%, #2d1b69 0%, ${S.bgPage} 50%, #0f0f1a 100%)`,
-      overflow: 'auto',
-    }}>
-      {/* ── Carte ── */}
-      <div style={{
-        width: '100%',
-        maxWidth: 440,
-        margin: '0 16px',
-        backgroundColor: S.bgCard,
-        border: `1px solid ${S.border}`,
-        borderRadius: 20,
-        padding: 32,
-        boxShadow: '0 25px 60px rgba(0,0,0,0.6)',
-      }}>
+    <div className="w-full h-dvh flex overflow-y-auto p-4"
+      style={{ background: 'radial-gradient(ellipse at 60% 40%, #2d1b69 0%, #1a1a2e 50%, #0f0f1a 100%)' }}>
 
-        {/* Logo */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 24 }}>
-          <div style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: S.accent, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-            <MessageSquare size={20} color="#fff" />
-          </div>
+      {/* m-auto centre la carte sans couper le haut sur les petits écrans */}
+      <main className="m-auto w-full max-w-md rounded-2xl border border-(--color-border) bg-(--color-bg-secondary) p-6 sm:p-8 shadow-2xl">
+        <div className="flex items-center gap-3 mb-6">
+          <span className="flex items-center justify-center w-10 h-10 rounded-xl bg-(--color-accent)"><MessageSquare size={20} /></span>
           <div>
-            <div style={{ fontWeight: 700, fontSize: 17, color: S.textPri }}>Nebula</div>
-            <div style={{ fontSize: 12, color: S.textSec }}>Chat d'équipe en temps réel</div>
+            <p className="font-bold text-lg leading-tight">Nebula</p>
+            <p className="text-xs text-(--color-text-secondary)">Chat d'équipe en temps réel</p>
           </div>
         </div>
 
-        {/* Onglets */}
-        <div style={{ display: 'flex', backgroundColor: S.bgTabOff, borderRadius: 12, padding: 4, marginBottom: 24 }}>
-          {[{ key: 'login', label: 'Connexion' }, { key: 'register', label: 'Inscription' }].map(({ key, label }) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => { setTab(key); setLocalError(''); clearError(); }}
-              style={{
-                flex: 1,
-                padding: '8px 0',
-                borderRadius: 8,
-                fontSize: 13,
-                fontWeight: 600,
-                border: 'none',
-                cursor: 'pointer',
-                backgroundColor: tab === key ? S.accent : 'transparent',
-                color: tab === key ? '#ffffff' : S.textSec,
-                transition: 'all 0.2s',
-              }}
-            >
+        <div className="flex gap-1 p-1 mb-6 rounded-xl bg-(--color-bg-tertiary)">
+          {[['login', 'Connexion'], ['register', 'Inscription']].map(([key, label]) => (
+            <button key={key} type="button" aria-pressed={tab === key} onClick={() => { setTab(key); resetError(); }}
+              className={`flex-1 py-2 rounded-lg text-sm font-semibold ${tab === key ? 'bg-(--color-accent) text-white' : 'text-(--color-text-secondary) hover:text-white'}`}>
               {label}
             </button>
           ))}
         </div>
 
-        {/* Titre */}
-        <div style={{ marginBottom: 24 }}>
-          <h2 style={{ fontSize: 24, fontWeight: 700, color: S.textPri, marginBottom: 4 }}>
-            {tab === 'login' ? 'Bon retour !' : 'Rejoignez la conversation'}
-          </h2>
-          <p style={{ fontSize: 14, color: S.textSec }}>
-            {tab === 'login'
-              ? 'Connectez-vous avec vos identifiants.'
-              : 'Choisissez un pseudo et une couleur pour commencer.'}
-          </p>
-        </div>
+        <h1 className="text-2xl font-bold mb-1">{isLogin ? 'Bon retour !' : 'Rejoignez la conversation'}</h1>
+        <p className="text-sm text-(--color-text-secondary) mb-6">
+          {isLogin ? 'Connectez-vous avec vos identifiants.' : 'Choisissez un pseudo et une couleur pour commencer.'}
+        </p>
 
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-
-          {/* Pseudo */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <label style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: S.textSec }}>
-              Nom d'utilisateur
-            </label>
-            <input
-              type="text"
-              value={username}
-              onChange={handleChange(setUsername)}
-              onFocus={() => setFocusedField('username')}
-              onBlur={() => setFocusedField('')}
-              placeholder="alice"
-              autoComplete="username"
-              autoFocus
-              style={getInputStyle('username')}
-            />
+        <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
+          <div>
+            <label htmlFor="username" className="field-label">Pseudo</label>
+            <input id="username" className="field" value={username} autoFocus autoComplete="username" autoCapitalize="none"
+              maxLength={30} onChange={e => { setUsername(e.target.value); resetError(); }} />
+            {!isLogin && <p className="field-hint">Lettres sans accent, chiffres, - et _</p>}
           </div>
 
-          {/* Mot de passe */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <label style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: S.textSec }}>
-              Mot de passe
-            </label>
-            <input
-              type="password"
-              value={password}
-              onChange={handleChange(setPassword)}
-              onFocus={() => setFocusedField('password')}
-              onBlur={() => setFocusedField('')}
-              placeholder="••••••••"
-              autoComplete={tab === 'login' ? 'current-password' : 'new-password'}
-              style={getInputStyle('password')}
-            />
+          <div>
+            <label htmlFor="password" className="field-label">Mot de passe</label>
+            <div className="relative">
+              <input id="password" className="field" style={{ paddingRight: 48 }} type={showPassword ? 'text' : 'password'}
+                value={password} autoComplete={isLogin ? 'current-password' : 'new-password'}
+                onChange={e => { setPassword(e.target.value); resetError(); }} />
+              <button type="button" className="icon-btn" style={{ position: 'absolute', right: 6, top: 6 }}
+                aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'} onClick={() => setShowPassword(!showPassword)}>
+                {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+              </button>
+            </div>
+            {!isLogin && <p className="field-hint">6 caractères minimum</p>}
           </div>
 
-          {/* Sélecteur couleur (inscription uniquement) */}
-          {tab === 'register' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <label style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: S.textSec }}>
-                Couleur d'avatar
-              </label>
-              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                {AVATAR_COLORS.map((c) => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => setSelectedColor(c.hex)}
-                    aria-label={`Couleur ${c.id}`}
-                    style={{
-                      width: 36,
-                      height: 36,
-                      borderRadius: '50%',
-                      backgroundColor: c.hex,
-                      border: 'none',
-                      cursor: 'pointer',
-                      padding: 0,
-                      flexShrink: 0,
-                      outline: selectedColor === c.hex ? '3px solid #ffffff' : '3px solid transparent',
-                      outlineOffset: 2,
-                      transform: selectedColor === c.hex ? 'scale(1.18)' : 'scale(1)',
-                      transition: 'all 0.15s',
-                    }}
-                  />
+          {!isLogin && (
+            <fieldset>
+              <legend className="field-label">Couleur de l'avatar</legend>
+              <div className="flex justify-between max-w-80">
+                {AVATAR_COLORS.map(({ nom, hex }) => (
+                  <button key={hex} type="button" title={nom} aria-label={nom} aria-pressed={color === hex} onClick={() => setColor(hex)}
+                    className="flex items-center justify-center w-9 h-9 rounded-full"
+                    style={{ backgroundColor: hex, boxShadow: color === hex ? '0 0 0 2px #16162a, 0 0 0 4px #ffffff' : 'none' }}>
+                    {color === hex && <Check size={17} strokeWidth={3} color="#12121f" />}
+                  </button>
                 ))}
               </div>
-            </div>
+            </fieldset>
           )}
 
-          {/* Erreur */}
-          {displayError && (
-            <div style={{
-              padding: '10px 14px',
-              borderRadius: 8,
-              backgroundColor: 'rgba(225,112,85,0.15)',
-              border: '1px solid rgba(225,112,85,0.35)',
-              color: S.danger,
-              fontSize: 13,
-            }}>
-              {displayError}
-            </div>
-          )}
+          {displayError && <p role="alert" className="error-box">{displayError}</p>}
 
-          {/* Bouton soumettre */}
-          <button
-            type="submit"
-            disabled={loading}
-            style={{
-              width: '100%',
-              padding: '13px',
-              borderRadius: 12,
-              fontWeight: 600,
-              fontSize: 15,
-              color: '#ffffff',
-              backgroundColor: loading ? S.textMuted : S.accent,
-              border: 'none',
-              cursor: loading ? 'not-allowed' : 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 8,
-              transition: 'background-color 0.2s',
-            }}
-            onMouseEnter={e => !loading && (e.currentTarget.style.backgroundColor = S.accentHov)}
-            onMouseLeave={e => !loading && (e.currentTarget.style.backgroundColor = S.accent)}
-          >
-            {loading && (
-              <Loader size={16} style={{ animation: 'spin 1s linear infinite' }} />
-            )}
-            {tab === 'login' ? 'Se connecter' : 'Créer mon compte'}
+          <button type="submit" disabled={loading} className="btn btn-primary" style={{ padding: 13, fontSize: 15 }}>
+            {loading ? 'Un instant...' : isLogin ? 'Se connecter' : 'Créer mon compte'}
           </button>
         </form>
-      </div>
+      </main>
     </div>
   );
 };

@@ -1,243 +1,271 @@
-import { useState, useRef, useEffect, useCallback } from 'react';
-import { Hash, Lock, Users, Bell, Pin, Search, Paperclip, Smile, Send, Bold, Italic, Code } from 'lucide-react';
+import { useState, useRef, useEffect } from 'react';
+import { Hash, Lock, Users, Search, Smile, Send, Bold, Italic, Code, Menu, X, ArrowDown } from 'lucide-react';
 import Avatar from '../ui/Avatar';
+import MessageBubble from '../ui/MessageBubble';
+import { formatJour } from '../../utils/format';
 
-const S = {
-  bgMain:    '#1a1a2e',
-  bgMsg:     '#2d2d44',
-  bgSelf:    '#6c5ce7',
-  bgSecond:  '#16162a',
-  bgTert:    '#12121f',
-  bgHover:   '#252540',
-  border:    '#2a2a45',
-  accent:    '#6c5ce7',
-  textPri:   '#ffffff',
-  textSec:   '#b0b0c0',
-  textMuted: '#6b6b8a',
-};
+const EMOJIS = ['😀', '😂', '😉', '😍', '🤔', '😅', '😭', '😎', '👍', '👎', '👏', '🙏', '💪', '👀', '❤️', '🔥', '🎉', '✅', '❌', '🚀'];
+const FORMATS = [
+  { Icon: Bold,   label: 'Gras',     symbole: '**' },
+  { Icon: Italic, label: 'Italique', symbole: '*' },
+  { Icon: Code,   label: 'Code',     symbole: '`' },
+];
+const MAX_LENGTH = 2000; // même limite que le backend
 
-const EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '🔥'];
+// Deux messages du même auteur à moins de 5 min d'écart sont regroupés
+const estGroupe = (msg, prev) =>
+  prev && prev.author.id === msg.author.id
+  && formatJour(prev.createdAt) === formatJour(msg.createdAt)
+  && new Date(msg.createdAt) - new Date(prev.createdAt) < 5 * 60 * 1000;
 
-const fmt = (date) => new Date(date).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+const ChatArea = ({
+  room, loading, currentUser, connected, messages, typingUsers,
+  memberCount, membersOpen, totalUnread,
+  draft, onDraftChange, onSend, onTyping, onReact, onOpenSidebar, onToggleMembers,
+}) => {
+  const [search, setSearch]         = useState(null); // null = recherche fermée
+  const [emojiOpen, setEmojiOpen]   = useState(false);
+  const [isAtBottom, setIsAtBottom] = useState(true);
 
-const groupByDate = (messages) => {
-  const groups = []; let last = null;
-  messages.forEach(msg => {
-    const now = new Date(), d = new Date(msg.createdAt || msg.timestamp);
-    const yest = new Date(now); yest.setDate(now.getDate() - 1);
-    const label = d.toDateString() === now.toDateString() ? "Aujourd'hui"
-                : d.toDateString() === yest.toDateString() ? 'Hier'
-                : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
-    if (label !== last) { groups.push({ type: 'sep', label }); last = label; }
-    groups.push({ type: 'msg', data: msg });
-  });
-  return groups;
-};
+  const listRef     = useRef(null);
+  const atBottomRef = useRef(true);
+  const inputRef    = useRef(null);
+  const lastTyping  = useRef(0);
+  const typingTimer = useRef(null);
 
-const ChatArea = ({ room, currentUser, messages = [], typingUsers = new Map(), onSendMessage, onSendTyping, onReact, memberCount = 0, isDm = false, dmPending = false }) => {
-  const [input, setInput]                     = useState('');
-  const [emojiPicker, setEmojiPicker]         = useState(null);
-  const endRef     = useRef(null);
-  const timerRef   = useRef(null);
-  const inputRef   = useRef(null);
+  const query   = (search ?? '').trim().toLowerCase();
+  const visible = query ? messages.filter(m => m.content.toLowerCase().includes(query)) : messages;
+  const lastMessage = messages.at(-1);
 
-  useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages]);
-  useEffect(() => { inputRef.current?.focus(); }, [room?.id]);
-  useEffect(() => {
-    const h = () => setEmojiPicker(null);
-    window.addEventListener('click', h);
-    return () => window.removeEventListener('click', h);
-  }, []);
+  // ── Défilement ──────────────────────────────────────────────────────────────
+  const scrollToBottom = () => { listRef.current.scrollTop = listRef.current.scrollHeight; };
 
-  const send = useCallback((e) => {
-    e?.preventDefault();
-    const c = input.trim();
-    if (!c || !room?.id) return;
-    onSendMessage?.(room.id, c);
-    setInput('');
-    onSendTyping?.(room.id, false);
-    clearTimeout(timerRef.current);
-  }, [input, room?.id, onSendMessage, onSendTyping]);
-
-  const onKey = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } };
-
-  const onChange = (e) => {
-    setInput(e.target.value);
-    if (!room?.id) return;
-    onSendTyping?.(room.id, true);
-    clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(() => onSendTyping?.(room.id, false), 2000);
+  const handleScroll = () => {
+    const el = listRef.current;
+    atBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+    setIsAtBottom(atBottomRef.current);
   };
 
-  const typingList = [...typingUsers.values()].filter(u => u !== currentUser?.username);
-  const items = groupByDate(messages);
+  // On suit la conversation, sauf si l'utilisateur est remonté lire d'anciens messages
+  const lastIsMine = lastMessage?.author.id === currentUser.id;
+  useEffect(() => {
+    if (atBottomRef.current || lastIsMine) scrollToBottom();
+  }, [lastMessage?.id, lastIsMine, query]);
+  useEffect(() => {
+    if (atBottomRef.current) scrollToBottom();
+  }, [messages, typingUsers.length]);
+
+  // ── Saisie ──────────────────────────────────────────────────────────────────
+  // Sur mobile, pas de focus automatique : ça ouvrirait le clavier à chaque salon
+  useEffect(() => {
+    if (window.matchMedia('(hover: hover)').matches) inputRef.current?.focus();
+  }, []);
+
+  // Le champ grandit avec le texte
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight}px`;
+  }, [draft, room?.id]);
+
+  useEffect(() => () => clearTimeout(typingTimer.current), []);
+
+  const stopTyping = () => {
+    clearTimeout(typingTimer.current);
+    if (lastTyping.current) onTyping(false);
+    lastTyping.current = 0;
+  };
+
+  const handleChange = (e) => {
+    onDraftChange(e.target.value);
+    if (!e.target.value.trim()) { stopTyping(); return; }
+    // Au plus un événement toutes les 2 s, pas un par touche
+    if (Date.now() - lastTyping.current > 2000) {
+      lastTyping.current = Date.now();
+      onTyping(true);
+    }
+    clearTimeout(typingTimer.current);
+    typingTimer.current = setTimeout(stopTyping, 3000);
+  };
+
+  const canSend = connected && draft.trim() !== '';
+
+  const send = (e) => {
+    e.preventDefault();
+    if (!canSend) return; // hors ligne : le texte reste dans le champ
+    onSend(draft.trim());
+    onDraftChange('');
+    setEmojiOpen(false);
+    stopTyping();
+    inputRef.current.focus();
+  };
+
+  const handleKeyDown = (e) => {
+    // isComposing : Entrée peut servir à valider un accent ou un caractère composé
+    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) send(e);
+    if (e.key === 'Escape') setEmojiOpen(false);
+  };
+
+  // Remplace la sélection par "avant + sélection + après"
+  const insert = (avant, apres = '') => {
+    const el = inputRef.current;
+    const { selectionStart: debut, selectionEnd: fin } = el;
+    const text = draft.slice(0, debut) + avant + draft.slice(debut, fin) + apres + draft.slice(fin);
+    if (text.length > MAX_LENGTH) return;
+    onDraftChange(text);
+    requestAnimationFrame(() => {
+      el.focus();
+      el.setSelectionRange(debut + avant.length, fin + avant.length);
+    });
+  };
+
+  const typingText = typingUsers.length === 0 ? ''
+    : typingUsers.length === 1 ? `${typingUsers[0]} est en train d'écrire...`
+    : typingUsers.length === 2 ? `${typingUsers.join(' et ')} écrivent...`
+    : 'Plusieurs personnes écrivent...';
 
   return (
-    <div style={{ flex: 1, minWidth: 0, height: '100vh', display: 'flex', flexDirection: 'column', overflow: 'hidden', backgroundColor: S.bgMain }}>
+    <main className="relative flex-1 min-w-0 h-full flex flex-col bg-(--color-bg-primary)">
 
-      {/* Header */}
-      <div style={{ height: 50, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 20px', borderBottom: `1px solid ${S.border}` }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          {room?.isPrivate ? <Lock size={16} color={S.textSec} /> : <Hash size={16} color={S.textSec} />}
-          <span style={{ fontWeight: 700, fontSize: 15, color: S.textPri }}>{room?.name || 'général'}</span>
-          <span style={{ fontSize: 13, color: S.textMuted, display: 'flex', alignItems: 'center', gap: 4 }}>· <Users size={12} /> {memberCount} membres</span>
+      {/* En-tête */}
+      <header className="panel-header">
+        <button type="button" onClick={onOpenSidebar} className="icon-btn only-mobile -ml-2"
+          aria-label={totalUnread ? `Ouvrir les salons, ${totalUnread} non lus` : 'Ouvrir les salons'}>
+          <Menu size={20} />
+          {totalUnread > 0 && <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-(--color-accent-light)" />}
+        </button>
+
+        {room && (
+          <>
+            {room.isDm
+              ? <Avatar username={room.other.username} color={room.other.avatarColor} size={30} status={room.other.status ?? 'offline'} />
+              : room.isPrivate ? <Lock size={17} className="shrink-0" /> : <Hash size={17} className="shrink-0" />}
+            <h1 className="font-bold truncate">{room.name}</h1>
+            <p className="only-desktop text-[13px] text-(--color-text-muted) truncate">
+              {room.isDm ? (room.other.status === 'online' ? 'En ligne' : 'Hors ligne') : room.description}
+            </p>
+
+            <div className="ml-auto flex gap-1">
+              <button type="button" className="icon-btn" title="Rechercher" aria-label="Rechercher dans les messages"
+                aria-pressed={search !== null} onClick={() => setSearch(search === null ? '' : null)}>
+                <Search size={17} />
+              </button>
+              <button type="button" className="icon-btn" title="Membres" aria-label={`Membres (${memberCount})`}
+                aria-pressed={membersOpen} onClick={onToggleMembers} style={{ width: 'auto', padding: '0 10px', gap: 6 }}>
+                <Users size={17} /> <span className="text-[13px] font-semibold">{memberCount}</span>
+              </button>
+            </div>
+          </>
+        )}
+      </header>
+
+      {/* Recherche */}
+      {search !== null && (
+        <div className="flex items-center gap-2 px-4 py-2 border-b border-(--color-border)">
+          <input className="field" style={{ padding: '7px 12px' }} value={search} autoFocus
+            aria-label="Rechercher dans les messages" placeholder="Rechercher dans les derniers messages"
+            onChange={e => setSearch(e.target.value)} onKeyDown={e => e.key === 'Escape' && setSearch(null)} />
+          {query && <span className="text-xs text-(--color-text-muted) whitespace-nowrap" role="status">{visible.length} résultat{visible.length > 1 ? 's' : ''}</span>}
+          <button type="button" className="icon-btn" aria-label="Fermer la recherche" onClick={() => setSearch(null)}><X size={17} /></button>
         </div>
-        <div style={{ display: 'flex', gap: 4 }}>
-          {[Search, Pin, Bell].map((Icon, i) => (
-            <IBtn key={i}><Icon size={16} /></IBtn>
-          ))}
-        </div>
-      </div>
+      )}
 
       {/* Messages */}
-      <div style={{ flex: 1, overflowY: 'auto', padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: 2 }}>
-        {messages.length === 0 && (
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', flex: 1, gap: 12, opacity: 0.5, paddingTop: 80 }}>
-            <Hash size={44} color={S.textMuted} />
-            <p style={{ fontSize: 14, color: S.textMuted, textAlign: 'center' }}>
-              {dmPending
-                ? `Envoyez un message pour démarrer la conversation avec ${room?.name}.`
-                : `Aucun message dans #${room?.name}. Soyez le premier !`}
-            </p>
+      <div ref={listRef} onScroll={handleScroll} className="flex-1 min-h-0 overflow-y-auto px-4 pb-3 flex flex-col" role="log" aria-label="Messages">
+        {visible.length === 0 && (
+          <div className="m-auto max-w-xs text-center text-sm text-(--color-text-muted)">
+            {loading ? 'Chargement des messages...'
+              : query ? `Aucun message ne contient « ${search.trim()} ».`
+              : !room ? 'Choisissez un salon pour commencer.'
+              : (
+                <>
+                  <p className="text-4xl mb-3">👋</p>
+                  <p className="font-semibold text-white mb-1">{room.isDm ? `Dites bonjour à ${room.name}` : `Bienvenue dans #${room.name}`}</p>
+                  <p>{room.isDm ? 'Cette conversation est privée, entre vous deux.' : "Personne n'a encore écrit ici. Lancez la discussion !"}</p>
+                </>
+              )}
           </div>
         )}
 
-        {items.map((item, i) => item.type === 'sep' ? (
-          <div key={`s${i}`} style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '12px 0' }}>
-            <div style={{ flex: 1, height: 1, backgroundColor: S.border }} />
-            <span style={{ fontSize: 11, fontWeight: 600, padding: '2px 12px', borderRadius: 20, backgroundColor: S.bgSecond, color: S.textMuted, whiteSpace: 'nowrap' }}>{item.label}</span>
-            <div style={{ flex: 1, height: 1, backgroundColor: S.border }} />
-          </div>
-        ) : (
-          <Bubble key={item.data.id} msg={item.data} currentUser={currentUser} onReact={onReact} roomId={room?.id} emojiPicker={emojiPicker} setEmojiPicker={setEmojiPicker} S={S} />
-        ))}
-
-        {typingList.length > 0 && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 8px' }}>
-            <TypingDots S={S} />
-            <span style={{ fontSize: 12, fontStyle: 'italic', color: S.textMuted }}>
-              {typingList.length === 1 ? `${typingList[0]} est en train d'écrire...` : `${typingList.slice(0, -1).join(', ')} et ${typingList.at(-1)} écrivent...`}
-            </span>
-          </div>
-        )}
-        <div ref={endRef} />
+        {visible.map((msg, i) => {
+          const prev = visible[i - 1];
+          const newDay = !prev || formatJour(prev.createdAt) !== formatJour(msg.createdAt);
+          return (
+            <div key={msg.id}>
+              {newDay && (
+                <div className="flex items-center gap-3 mt-4 text-[11px] font-semibold text-(--color-text-muted)">
+                  <span className="flex-1 h-px bg-(--color-border)" />{formatJour(msg.createdAt)}<span className="flex-1 h-px bg-(--color-border)" />
+                </div>
+              )}
+              <MessageBubble msg={msg} currentUser={currentUser} grouped={estGroupe(msg, prev)} onReact={onReact} />
+            </div>
+          );
+        })}
       </div>
 
-      {/* Zone de saisie */}
-      <div style={{ flexShrink: 0, padding: '0 16px 14px', borderTop: `1px solid ${S.border}` }}>
-        {/* Formatage */}
-        <div style={{ display: 'flex', gap: 2, padding: '8px 0', borderBottom: `1px solid ${S.border}` }}>
-          {[{ I: Bold, t: 'Gras' }, { I: Italic, t: 'Italique' }, { I: Code, t: 'Code' }].map(({ I, t }) => (
-            <IBtn key={t} title={t}><I size={14} /></IBtn>
-          ))}
-        </div>
-
-        <form onSubmit={send} style={{ display: 'flex', alignItems: 'center', gap: 8, paddingTop: 10 }}>
-          <IBtn type="button"><Paperclip size={17} /></IBtn>
-
-          <input ref={inputRef} type="text" value={input} onChange={onChange} onKeyDown={onKey}
-            placeholder={`Écrire un message dans #${room?.name || 'général'}...`}
-            style={{ flex: 1, height: 38, backgroundColor: S.bgTert, border: `1px solid ${S.border}`, borderRadius: 8, padding: '0 14px', fontSize: 14, color: S.textPri, outline: 'none' }}
-            onFocus={e => e.target.style.borderColor = S.accent}
-            onBlur={e => e.target.style.borderColor = S.border}
-          />
-
-          <IBtn type="button"><Smile size={17} /></IBtn>
-
-          <button type="submit" style={{ width: 36, height: 36, flexShrink: 0, borderRadius: 8, border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: input.trim() ? S.accent : S.bgTert, color: input.trim() ? '#fff' : S.textMuted }}>
-            <Send size={15} />
-          </button>
-        </form>
-      </div>
-    </div>
-  );
-};
-
-/* ── MessageBubble ── */
-const Bubble = ({ msg, currentUser, onReact, roomId, emojiPicker, setEmojiPicker, S }) => {
-  const [hov, setHov] = useState(false);
-  const isSelf   = (msg.author?.id || msg.userId) === currentUser?.id || msg.isSelf;
-  const username = msg.author?.username || msg.username;
-  const color    = msg.author?.avatarColor || msg.color || '#6c5ce7';
-  const time     = fmt(msg.createdAt || msg.timestamp);
-
-  const reactionMap = (msg.reactions || []).reduce((acc, r) => { acc.set(r.emoji, (acc.get(r.emoji) || 0) + 1); return acc; }, new Map());
-  const hasReacted  = emoji => (msg.reactions || []).some(r => r.emoji === emoji && r.userId === currentUser?.id);
-
-  return (
-    <div onMouseEnter={() => setHov(true)} onMouseLeave={() => setHov(false)}
-      style={{ display: 'flex', alignItems: 'flex-end', gap: 10, padding: '2px 8px', borderRadius: 8, flexDirection: isSelf ? 'row-reverse' : 'row', backgroundColor: hov ? 'rgba(255,255,255,0.03)' : 'transparent' }}>
-
-      {!isSelf && <div style={{ flexShrink: 0 }}><Avatar username={username} color={color} size={32} /></div>}
-
-      <div style={{ display: 'flex', flexDirection: 'column', maxWidth: 440, alignItems: isSelf ? 'flex-end' : 'flex-start', gap: 3 }}>
-        {!isSelf && (
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-            <span style={{ fontSize: 13, fontWeight: 600, color }}>{username}</span>
-            <span style={{ fontSize: 11, color: S.textMuted }}>{time}</span>
-          </div>
-        )}
-
-        <div style={{ position: 'relative' }}>
-          <div style={{ padding: '8px 14px', fontSize: 14, lineHeight: 1.5, color: S.textPri, backgroundColor: isSelf ? S.bgSelf : S.bgMsg, borderRadius: isSelf ? '18px 18px 4px 18px' : '18px 18px 18px 4px', wordBreak: 'break-word' }}>
-            {msg.content}
-            {msg.isEdited && <span style={{ fontSize: 11, opacity: 0.6, marginLeft: 6 }}>(modifié)</span>}
-          </div>
-
-          {hov && (
-            <button onClick={e => { e.stopPropagation(); setEmojiPicker(emojiPicker === msg.id ? null : msg.id); }}
-              style={{ position: 'absolute', top: -12, [isSelf ? 'left' : 'right']: -8, fontSize: 13, padding: '1px 6px', borderRadius: 20, backgroundColor: S.bgSecond, border: `1px solid ${S.border}`, cursor: 'pointer' }}>
-              😊
+      {/* Saisie */}
+      {room && (
+        <div className="relative shrink-0 px-4 pb-3">
+          {!isAtBottom && (
+            <button type="button" onClick={scrollToBottom}
+              className="btn btn-primary absolute left-1/2 -translate-x-1/2 bottom-full mb-2 shadow-lg" style={{ padding: '6px 14px', borderRadius: 20, fontSize: 13 }}>
+              <ArrowDown size={14} /> Derniers messages
             </button>
           )}
 
-          {emojiPicker === msg.id && (
-            <div onClick={e => e.stopPropagation()}
-              style={{ position: 'absolute', zIndex: 10, [isSelf ? 'right' : 'left']: 0, bottom: '110%', display: 'flex', gap: 4, padding: 8, borderRadius: 12, backgroundColor: S.bgSecond, border: `1px solid ${S.border}`, boxShadow: '0 8px 24px rgba(0,0,0,0.5)' }}>
-              {EMOJIS.map(e => (
-                <button key={e} onClick={() => { onReact?.(msg.id, e, roomId); setEmojiPicker(null); }}
-                  style={{ width: 32, height: 32, borderRadius: 8, border: 'none', cursor: 'pointer', fontSize: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: hasReacted(e) ? 'rgba(108,92,231,0.3)' : 'transparent' }}>
-                  {e}
-                </button>
-              ))}
+          {/* Hauteur fixe : la page ne saute pas quand quelqu'un écrit */}
+          <div className="h-5 flex items-center gap-2 text-xs text-(--color-text-muted)" role="status">
+            {typingText && <><TypingDots /> <span className="truncate">{typingText}</span></>}
+          </div>
+
+          {!connected && (
+            <p className="connection-banner error-box mb-2" role="status">
+              Connexion au serveur en cours... Vous pourrez envoyer votre message dès qu'elle sera rétablie.
+            </p>
+          )}
+
+          {emojiOpen && (
+            <div className="emoji-list mb-2">
+              {EMOJIS.map(emoji => <button key={emoji} type="button" onClick={() => insert(emoji)}>{emoji}</button>)}
             </div>
           )}
-        </div>
 
-        {isSelf && <span style={{ fontSize: 11, color: S.textMuted }}>{time}</span>}
-
-        {reactionMap.size > 0 && (
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-            {[...reactionMap.entries()].map(([e, count]) => (
-              <button key={e} onClick={() => onReact?.(msg.id, e, roomId)}
-                style={{ fontSize: 12, padding: '2px 8px', borderRadius: 20, cursor: 'pointer', backgroundColor: hasReacted(e) ? 'rgba(108,92,231,0.3)' : S.bgSecond, border: `1px solid ${hasReacted(e) ? S.accent : S.border}`, color: S.textPri }}>
-                {e} {count}
+          <form onSubmit={send} className="composer">
+            <textarea ref={inputRef} rows={1} value={draft} maxLength={MAX_LENGTH}
+              onChange={handleChange} onKeyDown={handleKeyDown}
+              aria-label="Votre message" placeholder={room.isDm ? `Message à ${room.name}` : `Message dans #${room.name}`} />
+            <div className="flex items-center gap-0.5 p-1.5">
+              {FORMATS.map(({ Icon, label, symbole }) => (
+                <button key={label} type="button" title={label} aria-label={label} className="icon-btn" onClick={() => insert(symbole, symbole)}>
+                  <Icon size={16} />
+                </button>
+              ))}
+              <button type="button" title="Emojis" aria-label="Emojis" aria-expanded={emojiOpen} className="icon-btn" onClick={() => setEmojiOpen(!emojiOpen)}>
+                <Smile size={17} />
               </button>
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
+              {draft.length > MAX_LENGTH - 200 && (
+                <span className="ml-auto mr-2 text-xs text-(--color-text-muted)">{draft.length} / {MAX_LENGTH}</span>
+              )}
+              <button type="submit" disabled={!canSend} aria-label="Envoyer" title="Envoyer (Entrée)"
+                className={`btn btn-primary ${draft.length > MAX_LENGTH - 200 ? '' : 'ml-auto'}`} style={{ width: 40, height: 36, padding: 0 }}>
+                <Send size={16} />
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </main>
   );
 };
 
-/* Bouton icône générique */
-const IBtn = ({ children, title, type = 'button' }) => {
-  const [hov, setHov] = useState(false);
-  return (
-    <button type={type} title={title} onMouseEnter={() => setHov(true)} onMouseLeave={() => setHov(false)}
-      style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px 6px', borderRadius: 6, color: hov ? '#ffffff' : '#b0b0c0', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-      {children}
-    </button>
-  );
-};
-
-const TypingDots = ({ S }) => (
-  <div style={{ display: 'flex', gap: 3, alignItems: 'center' }}>
+const TypingDots = () => (
+  <span className="flex gap-0.5" aria-hidden="true">
     {[0, 1, 2].map(i => (
-      <span key={i} style={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: S.textMuted, display: 'block', animation: `typingBounce 1.2s ease-in-out ${i * 0.2}s infinite` }} />
+      <span key={i} className="w-1.5 h-1.5 rounded-full bg-(--color-text-muted)"
+        style={{ animation: `typingBounce 1.2s ease-in-out ${i * 0.2}s infinite` }} />
     ))}
-  </div>
+  </span>
 );
 
 export default ChatArea;

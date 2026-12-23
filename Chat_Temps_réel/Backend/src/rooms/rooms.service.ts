@@ -1,12 +1,16 @@
 import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { Subject } from 'rxjs';
 import { Room } from './entities/room.entity';
 import { CreateRoomDto } from './dto/create-room.dto';
 import { User } from '../users/entities/user.entity';
 
 @Injectable()
 export class RoomsService {
+  // Prévient le Gateway qu'un salon vient d'être créé
+  readonly roomCreated$ = new Subject<Room>();
+
   constructor(
     @InjectRepository(Room)
     private readonly roomsRepository: Repository<Room>,
@@ -25,7 +29,9 @@ export class RoomsService {
       createdBy: creator,
     });
 
-    return this.roomsRepository.save(room);
+    const saved = await this.roomsRepository.save(room);
+    this.roomCreated$.next(saved);
+    return saved;
   }
 
   async findAll(): Promise<Room[]> {

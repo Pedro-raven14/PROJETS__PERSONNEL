@@ -2,6 +2,7 @@ import {
   WebSocketGateway,
   WebSocketServer,
   SubscribeMessage,
+  OnGatewayInit,
   OnGatewayConnection,
   OnGatewayDisconnect,
   ConnectedSocket,
@@ -13,6 +14,7 @@ import { UsersService } from '../users/users.service';
 import { MessagesService } from '../messages/messages.service';
 import { RoomsService } from '../rooms/rooms.service';
 import { DmService } from '../dm/dm.service';
+import { Room } from '../rooms/entities/room.entity';
 
 /*
   Le Gateway Socket.io est le cœur du chat en temps réel.
@@ -35,7 +37,7 @@ import { DmService } from '../dm/dm.service';
     credentials: true,
   },
 })
-export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
+export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect {
   /*
     @WebSocketServer() injecte l'instance du serveur Socket.io.
     On l'utilise pour émettre des événements à tous les clients
@@ -59,6 +61,26 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   ) {}
 
   /*
+    Au démarrage du serveur :
+    - personne n'est connecté → on remet tous les statuts à "offline"
+    - dès qu'un salon est créé (API REST ou WebSocket), on prévient tout le monde
+  */
+  async afterInit() {
+    this.roomsService.roomCreated$.subscribe((room) => {
+      this.server.emit('room:created', room);
+    });
+    await this.usersService.resetStatuses();
+  }
+
+  /*
+    Un salon normal est ouvert à tous, une room DM seulement à ses 2 participants.
+  */
+  private async canAccess(room: Room, userId?: string): Promise<boolean> {
+    if (!userId) return false;
+    return !room.isDm || this.dmService.isParticipantOfRoom(room.id, userId);
+  }
+
+  /*
     ──────────────────────────────────────────────
     Cycle de vie : connexion
     ──────────────────────────────────────────────
@@ -79,15 +101,19 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
         On l'utilise ici pour authentifier la connexion WebSocket.
       */
       const payload = this.jwtService.verify<{ sub: string; username: string }>(token);
-      const user = await this.usersService.findById(payload.sub);
 
+      /*
+        On stocke l'association socket <-> user AVANT le premier "await" :
+        le client peut envoyer un événement dès qu'il est connecté.
+      */
+      this.socketToUser.set(client.id, payload.sub);
+
+      const user = await this.usersService.findById(payload.sub);
       if (!user) {
+        this.socketToUser.delete(client.id);
         client.disconnect();
         return;
       }
-
-      // Stocker l'association socket <-> user
-      this.socketToUser.set(client.id, user.id);
 
       // Mettre à jour le statut en ligne
       await this.usersService.updateStatus(user.id, 'online');
@@ -116,6 +142,10 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     if (!userId) return;
 
     this.socketToUser.delete(client.id);
+
+    // Encore un autre onglet ouvert ? L'utilisateur reste en ligne.
+    if ([...this.socketToUser.values()].includes(userId)) return;
+
     await this.usersService.updateStatus(userId, 'offline');
 
     const user = await this.usersService.findById(userId);
@@ -141,7 +171,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     @MessageBody() data: { roomId: string },
   ) {
     const room = await this.roomsService.findById(data.roomId);
-    if (!room) return;
+    if (!(await this.canAccess(room, this.socketToUser.get(client.id)))) return;
 
     // Rejoindre la room Socket.io (par convention on préfixe avec "room:")
     await client.join(`room:${room.id}`);
@@ -190,7 +220,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
     const user = await this.usersService.findById(userId);
     const room = await this.roomsService.findById(data.roomId);
-    if (!user || !room) return;
+    if (!user || !(await this.canAccess(room, userId))) return;
 
     // Persister le message
     const message = await this.messagesService.create(data.content.trim(), user, room);
@@ -229,13 +259,14 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     @MessageBody() data: { roomId: string; isTyping: boolean },
   ) {
     const userId = this.socketToUser.get(client.id);
-    if (!userId) return;
+    if (!userId || !client.rooms.has(`room:${data.roomId}`)) return;
 
     const user = await this.usersService.findById(userId);
     if (!user) return;
 
     // broadcast = envoie à tous SAUF l'expéditeur
     client.broadcast.to(`room:${data.roomId}`).emit('typing', {
+      roomId: data.roomId,
       userId,
       username: user.username,
       isTyping: data.isTyping,
@@ -254,10 +285,11 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     @MessageBody() data: { messageId: string; emoji: string; roomId: string },
   ) {
     const userId = this.socketToUser.get(client.id);
-    if (!userId) return;
+    if (!userId || !client.rooms.has(`room:${data.roomId}`)) return;
 
     const user = await this.usersService.findById(userId);
-    if (!user) return;
+    const target = await this.messagesService.findById(data.messageId);
+    if (!user || target?.room.id !== data.roomId) return;
 
     const message = await this.messagesService.toggleReaction(data.messageId, data.emoji, user);
 
@@ -288,11 +320,11 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     if (!user) return;
 
     try {
-      const room = await this.roomsService.create(
+      // "room:created" est envoyé à tous par afterInit()
+      await this.roomsService.create(
         { name: data.name, description: data.description, isPrivate: data.isPrivate ?? false },
         user,
       );
-      this.server.emit('room:created', room);
     } catch (e) {
       client.emit('room:error', { message: e.message });
     }
@@ -327,6 +359,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     const user = await this.usersService.findById(userId);
     const conv = await this.dmService.findById(data.convId);
     if (!user || !conv) return;
+    if (userId !== conv.user1.id && userId !== conv.user2.id) return;
 
     // Créer la room si c'est le premier message
     let room = conv.room;
@@ -386,6 +419,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   ) {
     const conv = await this.dmService.findById(data.convId);
     if (!conv?.room) return; // Pas encore de room = pas de messages
+    if (!(await this.canAccess(conv.room, this.socketToUser.get(client.id)))) return;
 
     await client.join(`room:${conv.room.id}`);
     const messages = await this.messagesService.findByRoom(conv.room.id, 50);

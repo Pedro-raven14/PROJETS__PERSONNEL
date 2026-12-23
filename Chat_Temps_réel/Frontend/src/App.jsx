@@ -1,6 +1,7 @@
 import Container from "./Components/Container";
 import { BrowserRouter } from "react-router-dom";
 import { AuthProvider } from "./Context/AuthContext";
+import { Toaster } from "react-hot-toast";
 
 /*
   Ordre des Providers :
@@ -16,6 +17,7 @@ function App() {
     <BrowserRouter>
       <AuthProvider>
         <Container />
+        <Toaster position="top-center" />
       </AuthProvider>
     </BrowserRouter>
   );
