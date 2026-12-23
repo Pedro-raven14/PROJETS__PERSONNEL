@@ -125,10 +125,6 @@ const Corps = () => {
         />
       </div>
 
-      <p className="discret mt-3">
-        Ton texte reste dans ce navigateur, il n'est envoyé nulle part.
-      </p>
-
       <DensiteMots texte={texte} />
     </main>
   );

@@ -150,11 +150,11 @@ Vercel reçoit le push depuis GitHub et décide pour chaque projet :
 |---|---|---|
 | `setice-demo` | `SETICE_No_Backend/Frontend` | https://setice-demo.vercel.app |
 | `yoursgrh-demo` | `YOURSGRH_No_Backend/Frontend` | https://yoursgrh-demo.vercel.app |
-| `projets-personnel_compteur-de-texte` | `Compteur de texte` | https://projets-personnelcompteur-de-texte.vercel.app |
-| `personnal_budget_tracker` | `Personal_Budget_Tracker` | https://personnalbudgettracker.vercel.app |
-| `recipe-sharing-platform` | `Recipe_Sharing_Platform` | https://recipe-sharing-platform-one-olive.vercel.app |
-| `simple-blog-platform` | `Simple_Blog_Plateform` | https://simple-blog-platform-xi.vercel.app |
-| `todo-list` | `todo_list_perso` | https://todo-list-tau-ebon-63.vercel.app |
+| `projets-personnel_compteur-de-texte` | `Compteur de texte` | https://compteur-de-texte-pedro.vercel.app |
+| `personnal_budget_tracker` | `Personal_Budget_Tracker` | https://budget-tracker-pedro.vercel.app |
+| `recipe-sharing-platform` | `Recipe_Sharing_Platform` | https://recipe-sharing-pedro.vercel.app |
+| `simple-blog-platform` | `Simple_Blog_Plateform` | https://simple-blog-pedro.vercel.app |
+| `todo-list` | `todo_list_perso` | https://todo-list-pedro.vercel.app |
 
 - Si le push modifie le dossier d'un projet, ce projet est reconstruit et mis en production (1 à 2 minutes).
 - Sinon, le déploiement apparaît « Canceled » dans Vercel. C'est normal : rien n'a changé pour ce projet.
@@ -164,8 +164,12 @@ Vercel reçoit le push depuis GitHub et décide pour chaque projet :
 
 Testé le 23/12/2026 : le push de `876fc47` a reconstruit YOURSGRH tout seul (READY) et ignoré SETICE.
 
+Les anciennes adresses Vercel de ces 5 sites (`…-one-olive`, `…-tau-ebon-63`, etc.) fonctionnent toujours.
+
 Ne sont **pas** en ligne, volontairement (ils ont besoin d'un backend, qu'on ne veut pas héberger) : `Chat_Temps_réel`, `URL_Shortner`, et toutes les versions `*_With_Backend`.
 
 ### Branches `refonte-*` (23/12/2026)
 
 Le travail de la nuit (autre session, une branche par projet) a été fusionné dans `main` par les PR #1 à #5 (compteur, blog, recettes, budget, chat), sans conflit. Les branches ont été supprimées : il ne reste que `main`. Les 5 sites frontend se sont redéployés automatiquement après les fusions. Le même jour, la règle de build du §7 a été ajoutée à leurs `vercel.json`, et le framework Vite a été déclaré pour le compteur (il n'en avait aucun).
+
+Aussi le 23/12/2026 : retrait de la phrase « Ton texte reste dans ce navigateur… » du compteur (`Corps.jsx`), titre de la todo list (`Todo list personnelle`, `lang="fr"`), suppression du fichier parasite `Compteur de texte/n`, ajout des adresses `*-pedro.vercel.app`.
