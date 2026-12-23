@@ -107,5 +107,4 @@ Ajouts : `DemoBanner.tsx` + `resetDemoData()` (efface les clés `grh_*`, recharg
 ## 7. Points ouverts
 
 - Révoquer la clé Resend si elle est encore active.
-- `SETICE_With_Backend/SETICE---BackEnd/test-emailjs.md` contient une adresse d'exemple (`ton-frontend.vercel.app`) qui pointe vers un site tiers.
 - Failles backend de SETICE et YOURSGRH (§4, §5) : à traiter si ces backends sont un jour hébergés.

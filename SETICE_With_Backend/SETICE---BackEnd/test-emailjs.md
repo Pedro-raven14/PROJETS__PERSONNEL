@@ -45,6 +45,6 @@ Les identifiants apparaîtront dans les logs :
 👤 ÉTUDIANT: Jean Dupont
 📧 EMAIL: jean.dupont@gmail.com
 🔑 MOT DE PASSE: TempPass123!
-🔗 CONNEXION: https://ton-frontend.vercel.app/login
+🔗 CONNEXION: https://votre-frontend.example.com/login
 ======================================================================
 ```
