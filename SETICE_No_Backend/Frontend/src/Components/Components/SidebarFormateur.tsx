@@ -1,4 +1,4 @@
-import { LayoutDashboard, Book, Settings, ChevronDown, User, FileText, LogOut } from 'lucide-react';
+import { LayoutDashboard, Book, Settings, ChevronDown, LogOut } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react'
 import logo from '../../assets/insigne.png';
 import { useNavigate, NavLink } from 'react-router-dom';
@@ -31,7 +31,7 @@ const SidebarFormateur = ({ isOpen = true, onClose }: SidebarFormateurProps) => 
     ];
     const [openSettings, setOpenSettings] = useState(false);
     const settingsRef = useRef<HTMLDivElement | null>(null);
-    const firstItemRef = useRef<HTMLAnchorElement | null>(null);
+    const firstItemRef = useRef<HTMLButtonElement | null>(null);
     const navigate = useNavigate();
 
     useEffect(() => {
@@ -128,44 +128,8 @@ const SidebarFormateur = ({ isOpen = true, onClose }: SidebarFormateurProps) => 
                             }}
                         >
                             <div className="bg-white rounded-md shadow-md">
-                                <NavLink
-                                    to="/formateur/profile"
-                                    onClick={() => {
-                                        setOpenSettings(false);
-                                        onClose?.();
-                                    }}
-                                    ref={firstItemRef}
-                                    role="menuitem"
-                                    tabIndex={openSettings ? 0 : -1}
-                                    className={({ isActive }) =>
-                                        `flex items-center gap-2 p-2 rounded-md transition ${
-                                            isActive ? 'bg-red-100 text-red-600' : 'hover:bg-gray-200'
-                                        }`
-                                    }
-                                >
-                                    <User size={16} />
-                                    <span className="text-sm font-medium">Profil</span>
-                                </NavLink>
-
-                                <NavLink
-                                    to="/formateur/rapports"
-                                    onClick={() => {
-                                        setOpenSettings(false);
-                                        onClose?.();
-                                    }}
-                                    role="menuitem"
-                                    tabIndex={openSettings ? 0 : -1}
-                                    className={({ isActive }) =>
-                                        `flex items-center gap-2 p-2 rounded-md transition ${
-                                            isActive ? 'bg-red-100 text-red-600' : 'hover:bg-gray-200'
-                                        }`
-                                    }
-                                >
-                                    <FileText size={16} />
-                                    <span className="text-sm font-medium">Rapports</span>
-                                </NavLink>
-
                                 <button
+                                    ref={firstItemRef}
                                     onClick={() => {
                                         setOpenSettings(false);
                                         handleLogout();

@@ -173,3 +173,12 @@ Ne sont **pas** en ligne, volontairement (ils ont besoin d'un backend, qu'on ne 
 Le travail de la nuit (autre session, une branche par projet) a été fusionné dans `main` par les PR #1 à #5 (compteur, blog, recettes, budget, chat), sans conflit. Les branches ont été supprimées : il ne reste que `main`. Les 5 sites frontend se sont redéployés automatiquement après les fusions. Le même jour, la règle de build du §7 a été ajoutée à leurs `vercel.json`, et le framework Vite a été déclaré pour le compteur (il n'en avait aucun).
 
 Aussi le 23/12/2026 : retrait de la phrase « Ton texte reste dans ce navigateur… » du compteur (`Corps.jsx`), titre de la todo list (`Todo list personnelle`, `lang="fr"`), suppression du fichier parasite `Compteur de texte/n`, ajout des adresses `*-pedro.vercel.app`.
+
+## 8. Test navigateur des 7 sites (23/12/2026)
+
+Edge piloté par Playwright (script hors dépôt, dans le scratchpad de la session) : 235 pages ouvertes en desktop et en mobile, aucune erreur JS ni débordement mobile, et 27 étapes de parcours réels (saisie, ajout/suppression, connexion en un clic et par formulaire, Réinitialiser) réussies.
+
+Corrigé à la suite du test :
+- SETICE : liens morts retirés du menu Paramètres (« Rapports » pour les 3 rôles, « Profil » pour Directeur et Formateur) et « Mon Profil » de la boîte utilisateur réservé à l'Étudiant (seul rôle qui a une page profil) ; deadline du tableau de bord Étudiant relative à aujourd'hui (affichait « -1000j »).
+- Todo list : les tâches sont enregistrées dans le navigateur (`localStorage`, clé `todo_list_perso_tasks`) ; identifiants uniques même après suppression.
+- Budget : phrase « Tout est gardé dans ce navigateur… » retirée des Paramètres.

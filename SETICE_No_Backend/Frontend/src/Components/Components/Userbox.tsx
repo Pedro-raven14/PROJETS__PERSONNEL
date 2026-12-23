@@ -189,7 +189,8 @@ const Userbox: React.FC = () => {
 
           {/* Menu de navigation simplifié */}
           <nav className="py-2">
-            {/* Lien vers le profil */}
+            {/* Lien vers le profil : seul l'étudiant a une page profil */}
+            {user.role?.toLowerCase() === 'etudiant' && (
             <button
               onClick={handleProfileClick}
               className="flex items-center gap-3 px-4 py-3 hover:bg-gray-50 text-sm text-gray-700 w-full text-left transition-colors"
@@ -200,6 +201,7 @@ const Userbox: React.FC = () => {
                 <div className="text-xs text-gray-500">Gérer mes informations</div>
               </div>
             </button>
+            )}
 
 
             {/* Aide */}

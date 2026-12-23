@@ -1,15 +1,34 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Header from "./enfants/Header";
 import Input from "./enfants/Input";
 import List from "./enfants/List";
 import Footer from "./enfants/Footer";
 
+const STORAGE_KEY = "todo_list_perso_tasks";
+
 const Container = () => {
-  const [tasks, setTasks] = useState([]);
+  // Les tâches sont enregistrées dans le navigateur (localStorage)
+  const [tasks, setTasks] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      return Array.isArray(saved) ? saved : [];
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+    } catch {
+      // stockage indisponible (navigation privée pleine…) : on continue sans enregistrer
+    }
+  }, [tasks]);
 
   const add = (title) => {
     const newtask = {
-      id: tasks.length + 1,
+      // identifiant unique, même après des suppressions
+      id: tasks.reduce((max, task) => Math.max(max, task.id), 0) + 1,
       title: title,
       complete: false,
     };

@@ -12,7 +12,8 @@ const ProgressProjectCard: React.FC = () => {
     progress: 65,
     tasksCompleted: 8,
     tasksTotal: 12,
-    deadline: '2024-03-28',
+    // Échéance relative à aujourd'hui (données de démo) : toujours dans 12 jours
+    deadline: new Date(Date.now() + 12 * 24 * 3600 * 1000).toISOString(),
     delayedTasks: 2,
     velocityPersonal: 18,
     velocityTeam: 25,

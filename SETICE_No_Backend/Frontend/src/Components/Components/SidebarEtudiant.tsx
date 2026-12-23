@@ -1,5 +1,5 @@
 
-import { LayoutDashboard, Book, Presentation, Users, Layers, Settings, ChevronDown, User, FileText, LogOut } from 'lucide-react';
+import { LayoutDashboard, Book, Presentation, Users, Layers, Settings, ChevronDown, User, LogOut } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react'
 import logo from '../../assets/insigne.png';
 import { useNavigate, NavLink } from 'react-router-dom';
@@ -160,24 +160,6 @@ const SidebarEtudiant = ({ isOpen = true, onClose }: SidebarEtudiantProps) => {
                                 >
                                     <User size={16} />
                                     <span className="text-sm font-medium">Profil</span>
-                                </NavLink>
-
-                                <NavLink
-                                    to="/etudiant/rapports"
-                                    onClick={() => {
-                                        setOpenSettings(false);
-                                        onClose?.();
-                                    }}
-                                    role="menuitem"
-                                    tabIndex={openSettings ? 0 : -1}
-                                    className={({ isActive }) =>
-                                        `flex items-center gap-2 p-2 rounded-md transition ${
-                                            isActive ? 'bg-red-100 text-red-600' : 'hover:bg-gray-200'
-                                        }`
-                                    }
-                                >
-                                    <FileText size={16} />
-                                    <span className="text-sm font-medium">Rapports</span>
                                 </NavLink>
 
                                 <button

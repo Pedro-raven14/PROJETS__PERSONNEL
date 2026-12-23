@@ -93,7 +93,6 @@ const Parametres = () => {
           {reinitialiser && (
             <section className="carte space-y-3 p-6">
               <h2 className="font-semibold text-slate-800">Données</h2>
-              <p className="text-sm text-slate-600">Tout est gardé dans ce navigateur, rien n'est envoyé sur Internet.</p>
               <button type="button" onClick={() => setAConfirmer('demo')} className="btn btn-secondaire w-full">Charger l'exemple</button>
               <button type="button" onClick={() => setAConfirmer('vide')} className="btn w-full text-red-600 hover:bg-red-50">Tout effacer</button>
             </section>
