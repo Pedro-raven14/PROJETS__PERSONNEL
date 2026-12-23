@@ -13,6 +13,12 @@
 import apiClient from '../Config/api';
 
 /**
+ * PostgreSQL renvoie les montants (type decimal) sous forme de texte : "850.00".
+ * Sans conversion, 0 + "850.00" donne "0850.00" et les totaux affichent NaN.
+ */
+const lireTransaction = (t) => ({ ...t, montant: Number(t.montant) });
+
+/**
  * Récupère toutes les transactions avec filtres optionnels.
  *
  * @param {Object} filters - Filtres de la requête
@@ -41,14 +47,20 @@ export const getTransactions = async (filters = {}) => {
  * Récupère toutes les transactions sans pagination pour les calculs locaux.
  * Utilisé par les pages qui calculent des stats côté frontend.
  *
- * On force limit=1000 pour récupérer un max de données en un appel.
+ * On demande des pages de 1000 jusqu'à avoir tout reçu.
  * Pour un vrai projet de prod, on utiliserait les endpoints /stats/* du backend.
  */
 export const getAllTransactions = async () => {
-  const response = await apiClient.get('/transactions', {
-    params: { limit: 1000, page: 1 },
-  });
-  return response.data.data; // retourne juste le tableau
+  const toutes = [];
+  let page = 1;
+  let total;
+  do {
+    const recu = await getTransactions({ limit: 1000, page });
+    toutes.push(...recu.data);
+    total = recu.total;
+    page++;
+  } while (toutes.length < total && page <= Math.ceil(total / 1000));
+  return toutes.map(lireTransaction);
 };
 
 /**
@@ -59,7 +71,7 @@ export const getAllTransactions = async () => {
  */
 export const createTransaction = async (transactionData) => {
   const response = await apiClient.post('/transactions', transactionData);
-  return response.data;
+  return lireTransaction(response.data);
 };
 
 /**
@@ -75,7 +87,7 @@ export const createTransaction = async (transactionData) => {
  */
 export const updateTransaction = async (id, updates) => {
   const response = await apiClient.patch(`/transactions/${id}`, updates);
-  return response.data;
+  return lireTransaction(response.data);
 };
 
 /**

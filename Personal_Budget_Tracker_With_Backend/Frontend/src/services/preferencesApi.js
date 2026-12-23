@@ -23,7 +23,7 @@ export const getPreferences = async () => {
  *
  * @param {Object} updates - Champs à modifier
  * @param {string}  [updates.nom]
- * @param {string}  [updates.devise]       - '€' | '$' | '£' | 'CHF'
+ * @param {string}  [updates.devise]       - '€' | '$' | '£' | 'CHF' | 'CFA'
  * @param {string}  [updates.premierJour]  - 'lundi' | 'dimanche'
  * @param {boolean} [updates.notifications]
  *

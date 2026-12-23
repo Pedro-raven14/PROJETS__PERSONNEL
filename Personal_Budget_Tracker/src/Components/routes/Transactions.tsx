@@ -1,10 +1,11 @@
-import React, { useMemo, useState } from 'react';
-import { Plus, Search, Pencil, Trash2, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Search, Pencil, Trash2, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { useBudget } from '../../context/BudgetContext';
 import { CATEGORIES, getCategoryById } from '../../data/categories';
 import CategoryIcon from '../ui/CategoryIcon';
-import TransactionModal from '../ui/TransactionModal';
-import { isInPeriod, Transaction } from '../../utils/formatters';
+import ConfirmModal from '../ui/ConfirmModal';
+import { afficherDate, isInPeriod, lireDate, somme } from '../../utils/formatters';
+import type { Transaction } from '../../utils/formatters';
 
 const PAGE_SIZE = 10;
 
@@ -17,191 +18,149 @@ const PERIODES: { label: string; value: Periode }[] = [
   { label: 'Tout',         value: 'tout'      },
 ];
 
-const Transactions: React.FC = () => {
-  const { transactions, supprimerTransaction, formatMontant } = useBudget();
+const SANS_FILTRE = { recherche: '', categorie: '', type: '' };
 
-  // ── Filtres ──
-  const [recherche, setRecherche] = useState('');
-  const [categFil,  setCategFil]  = useState('toutes');
-  const [typeFil,   setTypeFil]   = useState('tous');
-  const [periode,   setPeriode]   = useState<Periode>('mois');
-  const [page,      setPage]      = useState(1);
+// "Électricité" doit être trouvé en tapant "electricite"
+const simplifier = (texte: string) =>
+  texte.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
-  // ── Modal ──
-  const [modalOpen, setModalOpen] = useState(false);
-  const [toEdit,    setToEdit]    = useState<Transaction | null>(null);
+interface Props {
+  onAjouter: () => void;
+  onModifier: (t: Transaction) => void;
+}
 
-  // ── Confirmation suppression ──
-  const [toDelete, setToDelete] = useState<string | null>(null);
+const Transactions = ({ onAjouter, onModifier }: Props) => {
+  const { transactions, supprimerTransaction, formatMontant, notifier } = useBudget();
 
-  const openNew  = () => { setToEdit(null);  setModalOpen(true); };
-  const openEdit = (t: Transaction) => { setToEdit(t); setModalOpen(true); };
+  const [filtres,  setFiltres]  = useState(SANS_FILTRE);
+  const [periode,  setPeriode]  = useState<Periode>('mois');
+  const [page,     setPage]     = useState(1);
+  const [toDelete, setToDelete] = useState<Transaction | null>(null);
 
-  const confirmerSuppression = (id: string) => setToDelete(id);
-  const executerSuppression  = () => {
-    if (toDelete) { supprimerTransaction(toDelete); setToDelete(null); }
+  // Tout changement de filtre ramène à la première page
+  const filtrer = (changement: Partial<typeof SANS_FILTRE>) => {
+    setFiltres((f) => ({ ...f, ...changement }));
+    setPage(1);
   };
 
-  // Réinitialise la page à chaque changement de filtre
-  function handleFilter<T>(setter: React.Dispatch<React.SetStateAction<T>>) {
-    return (val: T) => { setter(val); setPage(1); };
-  }
-
-  // ── Transactions filtrées ──
-  const filtrees = useMemo(() => {
+  const filtrees: Transaction[] = useMemo(() => {
+    const recherche = simplifier(filtres.recherche.trim());
     return transactions
-      .filter((t) => isInPeriod(t.date, periode))
-      .filter((t) => categFil === 'toutes' || t.categorie === categFil)
-      .filter((t) => typeFil  === 'tous'   || t.type === typeFil)
-      .filter((t) => !recherche || t.description.toLowerCase().includes(recherche.toLowerCase()))
-      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-  }, [transactions, periode, categFil, typeFil, recherche]);
+      .filter((t: Transaction) => isInPeriod(t.date, periode))
+      .filter((t: Transaction) => !filtres.categorie || t.categorie === filtres.categorie)
+      .filter((t: Transaction) => !filtres.type || t.type === filtres.type)
+      .filter((t: Transaction) => simplifier(`${t.description} ${t.note ?? ''}`).includes(recherche))
+      .sort((a: Transaction, b: Transaction) => lireDate(b.date).getTime() - lireDate(a.date).getTime());
+  }, [transactions, periode, filtres]);
 
   const totalPages  = Math.max(1, Math.ceil(filtrees.length / PAGE_SIZE));
   const pageCurrent = Math.min(page, totalPages);
-  const paginated   = filtrees.slice((pageCurrent - 1) * PAGE_SIZE, pageCurrent * PAGE_SIZE);
+  const visibles    = filtrees.slice((pageCurrent - 1) * PAGE_SIZE, pageCurrent * PAGE_SIZE);
+  const total       = somme(filtrees, 'revenu') - somme(filtrees, 'depense');
+
+  const supprimer = async () => {
+    try {
+      await supprimerTransaction(toDelete!.id);
+      notifier('Transaction supprimée');
+    } catch (err) {
+      notifier((err as Error).message || 'La suppression a échoué', 'erreur');
+    }
+  };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC]">
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="page">
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold text-slate-800">Transactions</h1>
+        <p className="mt-0.5 text-sm text-slate-600" role="status">
+          {filtrees.length} transaction{filtrees.length > 1 ? 's' : ''}
+          {filtrees.length > 0 && <> · total <strong className={total >= 0 ? 'text-emerald-700' : 'text-red-600'}>{total >= 0 ? '+' : '-'}{formatMontant(Math.abs(total))}</strong></>}
+        </p>
+      </div>
 
-        {/* ── En-tête page ── */}
-        <div className="mb-6 flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h1 className="text-2xl font-bold text-slate-800">Transactions</h1>
-            <p className="mt-0.5 text-sm text-slate-400">
-              {filtrees.length} entrée{filtrees.length > 1 ? 's' : ''} sur la période
-            </p>
+      {/* ── Filtres ── */}
+      <div className="carte mb-6 p-4 sm:p-5">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-[1fr_auto_auto]">
+          <div className="relative col-span-2 md:col-span-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+            <input type="search" placeholder="Rechercher" aria-label="Rechercher une transaction" className="champ pl-9"
+              value={filtres.recherche} onChange={(e) => filtrer({ recherche: e.target.value })} />
           </div>
-          <button
-            onClick={openNew}
-            className="shrink-0 inline-flex items-center gap-2 rounded-full bg-sky-500 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-sky-600 active:scale-95"
-          >
-            <Plus className="h-4 w-4" />
-            <span className="hidden sm:inline">Nouvelle Transaction</span>
-            <span className="sm:hidden">Nouveau</span>
-          </button>
-        </div>
-
-        {/* ── Filtres ── */}
-        <div className="mb-6 rounded-2xl bg-white p-5 shadow-sm border border-slate-100">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            {/* Recherche */}
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input
-                type="text"
-                placeholder="Rechercher une transaction..."
-                value={recherche}
-                onChange={(e) => { setRecherche(e.target.value); setPage(1); }}
-                className="w-full rounded-xl border border-slate-200 py-2.5 pl-9 pr-4 text-sm text-slate-700 placeholder-slate-400 focus:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-100"
-              />
-            </div>
-            {/* Catégorie */}
-            <select
-              value={categFil}
-              onChange={(e) => handleFilter(setCategFil)(e.target.value)}
-              className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-sky-400 focus:outline-none"
-            >
-              <option value="toutes">Toutes les catégories</option>
-              {CATEGORIES.map((c) => (
-                <option key={c.id} value={c.id}>{c.label}</option>
-              ))}
-            </select>
-            {/* Type */}
-            <select
-              value={typeFil}
-              onChange={(e) => handleFilter(setTypeFil)(e.target.value)}
-              className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-sky-400 focus:outline-none"
-            >
-              <option value="tous">Tous les types</option>
-              <option value="revenu">Revenus</option>
-              <option value="depense">Dépenses</option>
-            </select>
-          </div>
-
-          {/* Période */}
-          <div className="mt-3 flex flex-wrap gap-2">
-            {PERIODES.map((p) => (
-              <button
-                key={p.value}
-                onClick={() => handleFilter(setPeriode)(p.value)}
-                className={`rounded-full px-4 py-1.5 text-sm font-medium transition ${
-                  periode === p.value
-                    ? 'bg-sky-500 text-white shadow-sm'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                }`}
-              >
-                {p.label}
-              </button>
+          <select aria-label="Catégorie" className="champ" value={filtres.categorie} onChange={(e) => filtrer({ categorie: e.target.value })}>
+            <option value="">Catégories</option>
+            {[['depense', 'Dépenses'], ['revenu', 'Revenus']].filter(([type]) => !filtres.type || filtres.type === type).map(([type, label]) => (
+              <optgroup key={type} label={label}>
+                {CATEGORIES.filter((c) => c.type === type).map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+              </optgroup>
             ))}
-          </div>
+          </select>
+          {/* Changer de type vide la catégorie : elle n'existerait peut-être plus */}
+          <select aria-label="Type" className="champ" value={filtres.type} onChange={(e) => filtrer({ type: e.target.value, categorie: '' })}>
+            <option value="">Types</option>
+            <option value="revenu">Revenus</option>
+            <option value="depense">Dépenses</option>
+          </select>
         </div>
 
-        {/* ── Tableau ── */}
-        <div className="rounded-2xl bg-white shadow-sm border border-slate-100 overflow-hidden">
-          {/* En-tête tableau */}
-          <div className="hidden grid-cols-[auto_1fr_auto_auto_auto] gap-4 border-b border-slate-100 px-6 py-3 text-xs font-semibold uppercase tracking-wider text-slate-400 sm:grid">
-            <span>Catégorie</span>
-            <span>Description</span>
-            <span>Date</span>
-            <span className="text-right">Montant</span>
-            <span className="text-right">Actions</span>
-          </div>
+        <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Période">
+          {PERIODES.map((p) => (
+            <button key={p.value} type="button" aria-pressed={periode === p.value} onClick={() => { setPeriode(p.value); setPage(1); }}
+              className={`rounded-full px-3.5 py-2 text-sm font-medium ${periode === p.value ? 'bg-marque text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}>
+              {p.label}
+            </button>
+          ))}
+        </div>
+      </div>
 
-          {paginated.length === 0 ? (
-            <div className="py-16 text-center text-slate-400">
-              <Search className="mx-auto mb-3 h-10 w-10 opacity-30" />
-              <p>Aucune transaction trouvée</p>
+      {/* ── Liste ── */}
+      <div className="carte overflow-hidden">
+        {visibles.length === 0 ? (
+          <div className="px-6 py-14 text-center">
+            <p className="mb-4 text-slate-600">
+              {transactions.length === 0 ? "Vous n'avez pas encore de transaction." : 'Aucune transaction ne correspond à ces filtres.'}
+            </p>
+            {transactions.length === 0 ? (
+              <button type="button" onClick={onAjouter} className="btn btn-principal"><Plus className="h-4 w-4" /> Ajouter la première</button>
+            ) : (
+              <button type="button" onClick={() => { filtrer(SANS_FILTRE); setPeriode('tout'); }} className="btn btn-secondaire">Afficher toutes les transactions</button>
+            )}
+          </div>
+        ) : (
+          <>
+            {/* Mêmes colonnes pour l'en-tête et les lignes, sinon rien n'est aligné */}
+            <div className="hidden grid-cols-[11rem_1fr_8rem_9rem_5.5rem] gap-4 border-b border-slate-100 px-6 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500 lg:grid">
+              <span>Catégorie</span><span>Description</span><span>Date</span><span className="text-right">Montant</span><span className="text-right">Actions</span>
             </div>
-          ) : (
-            <ul className="divide-y divide-slate-50">
-              {paginated.map((t) => {
-                const cat     = getCategoryById(t.categorie);
-                const dateStr = new Date(t.date).toLocaleDateString('fr-FR');
+
+            <ul className="divide-y divide-slate-100">
+              {visibles.map((t) => {
+                const label = getCategoryById(t.categorie)?.label;
                 return (
-                  <li
-                    key={t.id}
-                    className="grid grid-cols-[auto_1fr_auto] gap-4 px-6 py-4 hover:bg-slate-50 transition sm:grid-cols-[auto_1fr_auto_auto_auto] sm:items-center"
-                  >
-                    {/* Catégorie */}
+                  <li key={t.id} className="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 px-4 py-3 lg:grid-cols-[11rem_1fr_8rem_9rem_5.5rem] lg:gap-4 lg:px-6">
                     <div className="flex items-center gap-3">
                       <CategoryIcon categorieId={t.categorie} size="sm" />
-                      <span className="hidden text-sm font-medium text-slate-700 sm:block">{cat?.label}</span>
+                      <span className="hidden truncate text-sm text-slate-700 lg:block">{label}</span>
                     </div>
 
-                    {/* Description */}
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium text-slate-800">{t.description}</p>
-                      <p className="text-xs text-slate-400 sm:hidden">{cat?.label} · {dateStr}</p>
+                      {t.note && <p className="truncate text-xs text-slate-500">{t.note}</p>}
+                      <p className="text-xs text-slate-500 lg:hidden">{label} · {afficherDate(t.date)}</p>
                     </div>
 
-                    {/* Date */}
-                    <span className="hidden text-sm text-slate-500 sm:block">{dateStr}</span>
+                    <span className="hidden text-sm text-slate-600 lg:block">{afficherDate(t.date)}</span>
 
-                    {/* Montant */}
-                    <span
-                      className={`text-sm font-semibold sm:text-right ${
-                        t.type === 'revenu' ? 'text-emerald-500' : 'text-red-500'
-                      }`}
-                    >
-                      {t.type === 'revenu' ? '+' : '-'}{formatMontant(t.montant)}
-                    </span>
+                    <div className="text-right">
+                      <p className={`text-sm font-semibold ${t.type === 'revenu' ? 'text-emerald-700' : 'text-red-600'}`}>
+                        {t.type === 'revenu' ? '+' : '-'}{formatMontant(t.montant)}
+                      </p>
+                      {t.statut === 'en_attente' && <p className="text-xs font-medium text-amber-700">En attente</p>}
+                    </div>
 
-                    {/* Actions */}
-                    <div className="flex items-center gap-2 justify-end">
-                      <button
-                        onClick={() => openEdit(t)}
-                        className="rounded-lg p-1.5 text-slate-400 transition hover:bg-sky-50 hover:text-sky-500"
-                        title="Modifier"
-                      >
+                    <div className="col-span-3 -mr-2 flex justify-end lg:col-span-1">
+                      <button type="button" onClick={() => onModifier(t)} className="btn-icone" title="Modifier" aria-label={`Modifier ${t.description}`}>
                         <Pencil className="h-4 w-4" />
                       </button>
-                      <button
-                        onClick={() => confirmerSuppression(t.id)}
-                        className="rounded-lg p-1.5 text-slate-400 transition hover:bg-red-50 hover:text-red-500"
-                        title="Supprimer"
-                      >
+                      <button type="button" onClick={() => setToDelete(t)} className="btn-icone hover:text-red-600" title="Supprimer" aria-label={`Supprimer ${t.description}`}>
                         <Trash2 className="h-4 w-4" />
                       </button>
                     </div>
@@ -209,65 +168,31 @@ const Transactions: React.FC = () => {
                 );
               })}
             </ul>
-          )}
 
-          {/* Pagination */}
-          {totalPages > 1 && (
-            <div className="flex items-center justify-between border-t border-slate-100 px-6 py-3">
-              <p className="text-sm text-slate-400">
-                Page {pageCurrent} sur {totalPages} · {PAGE_SIZE * (pageCurrent - 1) + 1}–{Math.min(PAGE_SIZE * pageCurrent, filtrees.length)} / {filtrees.length}
-              </p>
-              <div className="flex gap-1">
-                <button
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  disabled={pageCurrent === 1}
-                  className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 disabled:opacity-40"
-                >
-                  <ChevronLeft className="h-5 w-5" />
-                </button>
-                <button
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  disabled={pageCurrent === totalPages}
-                  className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 disabled:opacity-40"
-                >
-                  <ChevronRight className="h-5 w-5" />
-                </button>
+            {totalPages > 1 && (
+              <div className="flex items-center justify-between border-t border-slate-100 px-4 py-2 sm:px-6">
+                <p className="text-sm text-slate-600">Page {pageCurrent} sur {totalPages}</p>
+                <div className="flex gap-1">
+                  <button type="button" onClick={() => setPage(pageCurrent - 1)} disabled={pageCurrent === 1} aria-label="Page précédente" className="btn-icone disabled:opacity-40">
+                    <ChevronLeft className="h-5 w-5" />
+                  </button>
+                  <button type="button" onClick={() => setPage(pageCurrent + 1)} disabled={pageCurrent === totalPages} aria-label="Page suivante" className="btn-icone disabled:opacity-40">
+                    <ChevronRight className="h-5 w-5" />
+                  </button>
+                </div>
               </div>
-            </div>
-          )}
-        </div>
+            )}
+          </>
+        )}
       </div>
 
-      {/* Modal ajout/modification */}
-      <TransactionModal
-        isOpen={modalOpen}
-        onClose={() => { setModalOpen(false); setToEdit(null); }}
-        transactionToEdit={toEdit}
-      />
-
-      {/* Dialog confirmation suppression */}
       {toDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setToDelete(null)} />
-          <div className="relative z-10 w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl">
-            <h3 className="mb-2 font-bold text-slate-800">Supprimer la transaction ?</h3>
-            <p className="mb-5 text-sm text-slate-500">Cette action est irréversible.</p>
-            <div className="flex justify-end gap-3">
-              <button
-                onClick={() => setToDelete(null)}
-                className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
-              >
-                Annuler
-              </button>
-              <button
-                onClick={executerSuppression}
-                className="rounded-lg bg-red-500 px-4 py-2 text-sm font-medium text-white hover:bg-red-600"
-              >
-                Supprimer
-              </button>
-            </div>
-          </div>
-        </div>
+        <ConfirmModal
+          titre="Supprimer la transaction ?"
+          texte={`« ${toDelete.description} » (${formatMontant(toDelete.montant)}) sera supprimée définitivement.`}
+          onConfirm={supprimer}
+          onClose={() => setToDelete(null)}
+        />
       )}
     </div>
   );

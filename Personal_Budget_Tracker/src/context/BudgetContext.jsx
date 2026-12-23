@@ -1,49 +1,56 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
-import { BUDGET_CATEGORIES } from '../data/categories';
-import { fmt as fmtUtil, filterByMonth } from '../utils/formatters';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { ecrireDate, fmt } from '../utils/formatters';
 
 // ──────────────────────────────────────────────────────────────
-// Données de démonstration pour avoir quelque chose à l'écran
+// Données d'exemple, pour avoir quelque chose à l'écran
+// Les dates sont calculées à partir d'aujourd'hui : l'exemple reste toujours à jour.
 // ──────────────────────────────────────────────────────────────
-const DEMO_TRANSACTIONS = [
-  { id: '1', type: 'revenu',  categorie: 'salaire',      description: 'Salaire Mars',          montant: 2850,  date: '2026-03-01', note: '', statut: 'paye' },
-  { id: '2', type: 'depense', categorie: 'logement',     description: 'Loyer appartement',     montant: 850,   date: '2026-03-03', note: '', statut: 'paye' },
-  { id: '3', type: 'depense', categorie: 'alimentation', description: 'Courses du mois',       montant: 142.5, date: '2026-03-05', note: '', statut: 'paye' },
-  { id: '4', type: 'depense', categorie: 'transport',    description: 'Abonnement métro',      montant: 75,    date: '2026-03-06', note: '', statut: 'paye' },
-  { id: '5', type: 'depense', categorie: 'loisirs',      description: 'Cinéma + restaurant',   montant: 48,    date: '2026-03-08', note: '', statut: 'en_attente' },
-  { id: '6', type: 'depense', categorie: 'factures',     description: 'Facture électricité',   montant: 68.2,  date: '2026-03-10', note: '', statut: 'paye' },
-  { id: '7', type: 'depense', categorie: 'shopping',     description: 'Vêtements printemps',   montant: 119.99,date: '2026-03-12', note: '', statut: 'paye' },
-  { id: '8', type: 'depense', categorie: 'alimentation', description: 'Restaurant midi',       montant: 22.5,  date: '2026-03-14', note: '', statut: 'paye' },
-  { id: '9', type: 'depense', categorie: 'sante',        description: 'Pharmacie',             montant: 34.1,  date: '2026-03-15', note: '', statut: 'paye' },
-  { id: '10',type: 'depense', categorie: 'transport',    description: 'Essence',               montant: 55,    date: '2026-03-17', note: '', statut: 'paye' },
-  // Mois précédents pour les graphiques
-  { id: '11',type: 'revenu',  categorie: 'salaire',      description: 'Salaire Février',       montant: 2850,  date: '2026-02-01', note: '', statut: 'paye' },
-  { id: '12',type: 'depense', categorie: 'logement',     description: 'Loyer Février',         montant: 850,   date: '2026-02-03', note: '', statut: 'paye' },
-  { id: '13',type: 'depense', categorie: 'alimentation', description: 'Courses Février',       montant: 160,   date: '2026-02-06', note: '', statut: 'paye' },
-  { id: '14',type: 'depense', categorie: 'transport',    description: 'Transport Février',     montant: 75,    date: '2026-02-07', note: '', statut: 'paye' },
-  { id: '15',type: 'depense', categorie: 'loisirs',      description: 'Sortie Février',        montant: 60,    date: '2026-02-10', note: '', statut: 'paye' },
-  { id: '16',type: 'revenu',  categorie: 'salaire',      description: 'Salaire Janvier',       montant: 2850,  date: '2026-01-01', note: '', statut: 'paye' },
-  { id: '17',type: 'depense', categorie: 'logement',     description: 'Loyer Janvier',         montant: 850,   date: '2026-01-03', note: '', statut: 'paye' },
-  { id: '18',type: 'depense', categorie: 'alimentation', description: 'Courses Janvier',       montant: 135,   date: '2026-01-07', note: '', statut: 'paye' },
-  { id: '19',type: 'revenu',  categorie: 'salaire',      description: 'Salaire Décembre',      montant: 3200,  date: '2025-12-01', note: '', statut: 'paye' },
-  { id: '20',type: 'depense', categorie: 'logement',     description: 'Loyer Décembre',        montant: 850,   date: '2025-12-03', note: '', statut: 'paye' },
-  { id: '21',type: 'depense', categorie: 'shopping',     description: 'Cadeaux Noël',          montant: 280,   date: '2025-12-20', note: '', statut: 'paye' },
-  { id: '22',type: 'revenu',  categorie: 'salaire',      description: 'Salaire Novembre',      montant: 2850,  date: '2025-11-01', note: '', statut: 'paye' },
-  { id: '23',type: 'depense', categorie: 'logement',     description: 'Loyer Novembre',        montant: 850,   date: '2025-11-03', note: '', statut: 'paye' },
-  { id: '24',type: 'revenu',  categorie: 'salaire',      description: 'Salaire Octobre',       montant: 2850,  date: '2025-10-01', note: '', statut: 'paye' },
-  { id: '25',type: 'depense', categorie: 'logement',     description: 'Loyer Octobre',         montant: 850,   date: '2025-10-03', note: '', statut: 'paye' },
+// [il y a combien de mois, jour, type, catégorie, description, montant]
+const MODELE = [
+  [0,  1, 'revenu',  'salaire',      'Salaire',             2850],
+  [0,  3, 'depense', 'logement',     'Loyer appartement',   850],
+  [0,  5, 'depense', 'alimentation', 'Courses du mois',     142.5],
+  [0,  6, 'depense', 'transport',    'Abonnement métro',    75],
+  [0,  8, 'depense', 'loisirs',      'Cinéma + restaurant', 48],
+  [0, 10, 'depense', 'factures',     'Facture électricité', 68.2],
+  [0, 12, 'depense', 'shopping',     'Vêtements',           119.99],
+  [0, 14, 'depense', 'alimentation', 'Restaurant midi',     22.5],
+  [0, 15, 'depense', 'sante',        'Pharmacie',           34.1],
+  [1,  1, 'revenu',  'salaire',      'Salaire',             2850],
+  [1,  3, 'depense', 'logement',     'Loyer appartement',   850],
+  [1,  6, 'depense', 'alimentation', 'Courses du mois',     160],
+  [1,  7, 'depense', 'transport',    'Abonnement métro',    75],
+  [1, 10, 'depense', 'loisirs',      'Sortie entre amis',   60],
+  [2,  1, 'revenu',  'salaire',      'Salaire',             2850],
+  [2,  3, 'depense', 'logement',     'Loyer appartement',   850],
+  [2,  7, 'depense', 'alimentation', 'Courses du mois',     135],
+  [3,  1, 'revenu',  'salaire',      'Salaire + prime',     3200],
+  [3,  3, 'depense', 'logement',     'Loyer appartement',   850],
+  [3, 20, 'depense', 'shopping',     'Cadeaux',             280],
+  [4,  1, 'revenu',  'salaire',      'Salaire',             2850],
+  [4,  3, 'depense', 'logement',     'Loyer appartement',   850],
+  [5,  1, 'revenu',  'salaire',      'Salaire',             2850],
+  [5,  3, 'depense', 'logement',     'Loyer appartement',   850],
 ];
 
-const DEFAULT_BUDGETS = Object.fromEntries(
-  BUDGET_CATEGORIES.map((c) => [c.id, 0])
-);
+function creerExemple() {
+  const auj = new Date();
+  return MODELE.map(([moisAvant, jour, type, categorie, description, montant], i) => {
+    // En début de mois, on évite les dates dans le futur
+    const jourReel = moisAvant === 0 ? Math.min(jour, auj.getDate()) : jour;
+    return {
+      id: `exemple-${i + 1}`, type, categorie, description, montant,
+      date: ecrireDate(new Date(auj.getFullYear(), auj.getMonth() - moisAvant, jourReel)),
+      note: '',
+      statut: description === 'Cinéma + restaurant' ? 'en_attente' : 'paye',
+    };
+  });
+}
 
-const DEFAULT_PREFERENCES = {
-  nom: 'Utilisateur',
-  devise: '€',
-  premierJour: 'lundi',
-  notifications: true,
-};
+const EXEMPLE_TRANSACTIONS = creerExemple();
+const EXEMPLE_BUDGETS = { logement: 1100, alimentation: 200, transport: 100, shopping: 100, loisirs: 80, factures: 120 };
+
+const DEFAULT_PREFERENCES = { nom: '', devise: '€', notifications: true };
 
 // ──────────────────────────────────────────────────────────────
 // Helpers localStorage
@@ -56,8 +63,7 @@ const LS_KEYS = {
 
 function loadFromLS(key, fallback) {
   try {
-    const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : fallback;
+    return JSON.parse(localStorage.getItem(key)) ?? fallback;
   } catch {
     return fallback;
   }
@@ -66,8 +72,23 @@ function loadFromLS(key, fallback) {
 function saveToLS(key, value) {
   try {
     localStorage.setItem(key, JSON.stringify(value));
-  } catch { /* quota dépassé */ }
+  } catch { /* stockage plein ou bloqué */ }
 }
+
+// L'ancienne version enregistrait son exemple (daté de mars 2026) dès l'ouverture.
+// Si personne n'y a touché, on l'enlève pour laisser place au nouvel exemple.
+function retirerAncienExemple() {
+  const tx = loadFromLS(LS_KEYS.TRANSACTIONS, null);
+  if (!Array.isArray(tx) || tx.length !== 25) return;
+  const total = tx.reduce((s, t) => s + t.montant, 0);
+  const intact = tx.every((t, i) => t.id === String(i + 1)) && tx[0].date === '2026-03-01' && Math.abs(total - 23825.29) < 0.01;
+  if (!intact) return;
+
+  localStorage.removeItem(LS_KEYS.TRANSACTIONS);
+  const budgets = loadFromLS(LS_KEYS.BUDGETS, {});
+  if (Object.values(budgets).every((b) => b === 0)) localStorage.removeItem(LS_KEYS.BUDGETS);
+}
+retirerAncienExemple();
 
 // ──────────────────────────────────────────────────────────────
 // Context
@@ -75,78 +96,59 @@ function saveToLS(key, value) {
 const BudgetContext = createContext(null);
 
 export function BudgetProvider({ children }) {
-  const [transactions, setTransactions] = useState(() =>
-    loadFromLS(LS_KEYS.TRANSACTIONS, DEMO_TRANSACTIONS)
-  );
-  const [budgets, setBudgets] = useState(() =>
-    loadFromLS(LS_KEYS.BUDGETS, DEFAULT_BUDGETS)
-  );
-  const [preferences, setPreferences] = useState(() =>
-    loadFromLS(LS_KEYS.PREFS, DEFAULT_PREFERENCES)
-  );
+  const [transactions, setTransactions] = useState(() => loadFromLS(LS_KEYS.TRANSACTIONS, EXEMPLE_TRANSACTIONS));
+  const [budgets, setBudgets]           = useState(() => loadFromLS(LS_KEYS.BUDGETS, EXEMPLE_BUDGETS));
+  const [preferences, setPreferences]   = useState(() => ({ ...DEFAULT_PREFERENCES, ...loadFromLS(LS_KEYS.PREFS, {}) }));
 
-  // Persistance automatique
-  useEffect(() => saveToLS(LS_KEYS.TRANSACTIONS, transactions), [transactions]);
-  useEffect(() => saveToLS(LS_KEYS.BUDGETS, budgets),           [budgets]);
-  useEffect(() => saveToLS(LS_KEYS.PREFS,   preferences),       [preferences]);
+  // Sauvegarde automatique (l'exemple n'est enregistré que si on le modifie)
+  useEffect(() => { if (transactions !== EXEMPLE_TRANSACTIONS) saveToLS(LS_KEYS.TRANSACTIONS, transactions); }, [transactions]);
+  useEffect(() => { if (budgets !== EXEMPLE_BUDGETS) saveToLS(LS_KEYS.BUDGETS, budgets); }, [budgets]);
+  useEffect(() => saveToLS(LS_KEYS.PREFS, preferences), [preferences]);
+
+  // ── Petit message en bas de l'écran ──
+  const [message, setMessage] = useState(null);
+  const minuterie = useRef(null);
+  const notifier = (texte, type = 'succes') => {
+    clearTimeout(minuterie.current);
+    setMessage({ texte, type });
+    minuterie.current = setTimeout(() => setMessage(null), 3000);
+  };
 
   // ── Transactions ──
-  const ajouterTransaction = (data) => {
-    const nouvelle = { ...data, id: crypto.randomUUID() };
-    setTransactions((prev) => [nouvelle, ...prev]);
-  };
+  const ajouterTransaction = (data) =>
+    setTransactions((prev) => [{ ...data, id: crypto.randomUUID() }, ...prev]);
 
-  const modifierTransaction = (id, data) => {
-    setTransactions((prev) =>
-      prev.map((t) => (t.id === id ? { ...t, ...data } : t))
-    );
-  };
+  const modifierTransaction = (id, data) =>
+    setTransactions((prev) => prev.map((t) => (t.id === id ? { ...t, ...data } : t)));
 
-  const supprimerTransaction = (id) => {
+  const supprimerTransaction = (id) =>
     setTransactions((prev) => prev.filter((t) => t.id !== id));
-  };
 
-  // ── Budgets ──
-  const mettreAJourBudget = (categorieId, montant) => {
-    setBudgets((prev) => ({ ...prev, [categorieId]: Number(montant) }));
-  };
+  // ── Budgets et préférences ──
+  const mettreAJourBudget = (categorieId, montant) =>
+    setBudgets((prev) => ({ ...prev, [categorieId]: montant }));
 
-  // ── Préférences ──
-  const mettreAJourPreferences = (data) => {
+  const mettreAJourPreferences = (data) =>
     setPreferences((prev) => ({ ...prev, ...data }));
+
+  /** 'demo' : remet l'exemple · 'vide' : repart de zéro */
+  const reinitialiser = (choix) => {
+    localStorage.removeItem(LS_KEYS.TRANSACTIONS);
+    localStorage.removeItem(LS_KEYS.BUDGETS);
+    setTransactions(choix === 'demo' ? EXEMPLE_TRANSACTIONS : []);
+    setBudgets(choix === 'demo' ? EXEMPLE_BUDGETS : {});
   };
 
-  // ── Calculs utilitaires ──
-
-  /** Filtre les transactions d'un mois/année donné (délègue à filterByMonth). */
-  const getTransactionsDuMois = (annee, mois) =>
-    filterByMonth(transactions, annee, mois);
-
-  const getSoldeTotal = () =>
-    transactions.reduce((acc, t) =>
-      t.type === 'revenu' ? acc + t.montant : acc - t.montant, 0);
-
-  /**
-   * Formate un montant en utilisant la devise choisie par l'utilisateur.
-   * Exposé dans le contexte pour éviter d'avoir à passer `preferences.devise`
-   * partout dans les composants.
-   */
-  const formatMontant = (n) => fmtUtil(n, preferences.devise);
+  /** Formate un montant dans la devise choisie. */
+  const formatMontant = (n) => fmt(n, preferences.devise);
 
   return (
     <BudgetContext.Provider
       value={{
-        transactions,
-        budgets,
-        preferences,
-        ajouterTransaction,
-        modifierTransaction,
-        supprimerTransaction,
-        mettreAJourBudget,
-        mettreAJourPreferences,
-        getTransactionsDuMois,
-        getSoldeTotal,
-        formatMontant,
+        transactions, budgets, preferences, message,
+        ajouterTransaction, modifierTransaction, supprimerTransaction,
+        mettreAJourBudget, mettreAJourPreferences, reinitialiser,
+        formatMontant, notifier,
       }}
     >
       {children}
@@ -154,6 +156,7 @@ export function BudgetProvider({ children }) {
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useBudget() {
   const ctx = useContext(BudgetContext);
   if (!ctx) throw new Error('useBudget doit être utilisé dans BudgetProvider');

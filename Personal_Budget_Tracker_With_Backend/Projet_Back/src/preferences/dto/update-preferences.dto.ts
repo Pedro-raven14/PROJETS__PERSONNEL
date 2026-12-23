@@ -30,10 +30,10 @@ export class UpdatePreferencesDto {
    * @IsIn vérifie que la valeur est l'une des devises supportées.
    */
   @IsOptional()
-  @IsIn(['€', '$', '£', 'CHF'], {
-    message: "La devise doit être '€', '$', '£' ou 'CHF'",
+  @IsIn(['€', '$', '£', 'CHF', 'CFA'], {
+    message: "La devise doit être '€', '$', '£', 'CHF' ou 'CFA'",
   })
-  devise?: '€' | '$' | '£' | 'CHF';
+  devise?: '€' | '$' | '£' | 'CHF' | 'CFA';
 
   /**
    * Premier jour de la semaine.
