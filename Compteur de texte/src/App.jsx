@@ -6,6 +6,7 @@ function App() {
     <div className="page">
       <Header />
       <Corps />
+      <footer className="pied">Fait par Pedro AKPAOKA</footer>
     </div>
   );
 }

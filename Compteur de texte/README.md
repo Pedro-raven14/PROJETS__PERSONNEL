@@ -7,12 +7,14 @@ Compte en temps réel les mots, caractères, phrases et paragraphes d'un texte, 
 ## Fonctionnalités
 
 - Comptage en direct : mots, caractères (avec ou sans espaces), phrases, paragraphes
+- Mots comptés comme dans Word : « J'ai », « aujourd'hui », « peut-être » ou « 3,5 » valent un seul mot
 - Temps de lecture estimé (200 mots par minute)
 - Mots les plus utilisés, avec nombre d'occurrences et pourcentage (mots vides exclus)
 - Copier le texte, effacer et récupérer le texte effacé
 - Bouton « Essayer avec un exemple »
 - Texte retrouvé après un rechargement de la page
 - Mode clair (page lignée) et mode sombre (ardoise), selon le réglage de l'appareil
+- Résultats sur des post-it collés de travers, titre souligné au feutre
 - Responsive : résultats à côté du texte sur ordinateur, en dessous sur téléphone
 
 ## Stack

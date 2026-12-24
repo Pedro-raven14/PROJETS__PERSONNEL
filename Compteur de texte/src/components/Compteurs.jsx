@@ -23,7 +23,7 @@ const Compteurs = ({ texte, avecEspaces, changerEspaces }) => {
 
   return (
     <section aria-label="Résultats">
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-x-3 gap-y-5 pt-2">
         <PostIt
           couleur="jaune"
           valeur={nombre(resultat.mots)}

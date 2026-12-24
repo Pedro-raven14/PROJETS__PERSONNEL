@@ -45,9 +45,32 @@ body {
 }
 
 .titre {
+  display: inline-block;
   font-family: var(--police-main);
   font-size: 2.75rem;
   line-height: 1.1;
+}
+
+/* Le trait de feutre sous le titre */
+.souligne {
+  display: block;
+  width: 100%;
+  height: 12px;
+  margin-top: 2px;
+}
+
+.souligne path {
+  fill: none;
+  stroke: var(--marge);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.pied {
+  margin-top: 48px;
+  text-align: center;
+  color: var(--discret);
+  font-size: 0.875rem;
 }
 
 .sous-titre {
@@ -67,6 +90,8 @@ body {
   border: 1px solid var(--ligne);
   border-radius: 4px;
   overflow: hidden;
+  /* Une légère ombre : la feuille est posée sur le bureau */
+  box-shadow: 0 2px 0 var(--ligne), 0 10px 24px rgba(27, 42, 92, 0.08);
 }
 
 .feuille:focus-within {
@@ -150,8 +175,35 @@ body {
 
 /* Les post-it : toujours clairs, donc texte toujours foncé */
 .postit {
-  padding: 10px 14px 12px;
+  position: relative;
+  padding: 14px 14px 12px;
   color: #1b2a5c;
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.12);
+  transform: rotate(var(--penche, 0deg));
+  transition: transform 0.2s ease;
+}
+
+/* Le morceau de scotch qui tient le post-it */
+.postit::before {
+  content: "";
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  width: 56px;
+  height: 16px;
+  transform: translateX(-50%) rotate(-3deg);
+  background-color: rgba(255, 255, 255, 0.55);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.postit:hover {
+  transform: rotate(0deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .postit {
+    transition: none;
+  }
 }
 
 .postit-valeur {
@@ -161,11 +213,12 @@ body {
   overflow-wrap: anywhere;
 }
 
-.jaune { background-color: #ffe27a; }
-.rose { background-color: #ffb8d2; }
-.turquoise { background-color: #93e3d6; }
-.bleu { background-color: #a9d3ff; }
-.vert { background-color: #b9e59a; }
+/* Chaque post-it est collé un peu de travers, pas deux pareils */
+.jaune { background-color: #ffe27a; --penche: -1.5deg; }
+.rose { background-color: #ffb8d2; --penche: 1.2deg; }
+.turquoise { background-color: #93e3d6; --penche: 0.8deg; }
+.bleu { background-color: #a9d3ff; --penche: -1deg; }
+.vert { background-color: #b9e59a; --penche: -0.5deg; }
 
 .case {
   display: flex;

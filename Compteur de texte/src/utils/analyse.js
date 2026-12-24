@@ -16,8 +16,18 @@ const MOTS_VIDES = new Set([
   "ai", "as", "avons", "avez", "ont", "suis", "es", "été", "lui",
 ]);
 
-// Un mot = une suite de lettres (accents compris) ou de chiffres
-export const trouverMots = (texte) => texte.match(/[\p{L}\p{M}\p{N}]+/gu) || [];
+// Un mot = une suite de lettres (accents compris) ou de chiffres.
+// Une apostrophe ou un trait d'union entre deux lettres ne coupe pas le mot :
+// "J'ai", "aujourd'hui" et "peut-être" comptent chacun pour un seul mot, comme dans Word.
+// Pareil pour un point ou une virgule entre deux chiffres : "3.5" et "12,99" sont un seul nombre.
+export const trouverMots = (texte) =>
+  texte.match(/[\p{L}\p{M}\p{N}]+(?:(?:['’-]|(?<=\p{N})[.,](?=\p{N}))[\p{L}\p{M}\p{N}]+)*/gu) || [];
+
+// Pour les mots les plus utilisés, on enlève le petit mot collé devant l'apostrophe :
+// "l'oiseau" devient "oiseau", "qu'hier" devient "hier", mais "aujourd'hui" ne change pas.
+const ELISIONS = /^(?:l|j|d|c|m|t|s|n|qu|jusqu|lorsqu|puisqu)['’]/;
+
+const motSansElision = (mot) => mot.replace(ELISIONS, "");
 
 const contientUnMot = (morceau) => trouverMots(morceau).length > 0;
 
@@ -48,9 +58,9 @@ export const compter = (texte) => {
 };
 
 export const trouverMotsFrequents = (texte) => {
-  const mots = trouverMots(texte.toLowerCase()).filter(
-    (mot) => mot.length > 1 && !MOTS_VIDES.has(mot)
-  );
+  const mots = trouverMots(texte.toLowerCase())
+    .map(motSansElision)
+    .filter((mot) => mot.length > 1 && !MOTS_VIDES.has(mot));
 
   const frequences = new Map();
   mots.forEach((mot) => {

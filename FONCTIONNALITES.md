@@ -2,10 +2,11 @@
 
 ## Fonctionnalités
 
-- **Comptage en temps réel** — mots, caractères, phrases et paragraphes, affichés sur des post-it de couleur à côté du texte
+- **Comptage en temps réel** — mots, caractères, phrases et paragraphes, affichés sur des post-it de couleur (collés de travers, avec un morceau de scotch) à côté du texte
+- **Mots comptés comme dans Word** — une apostrophe ou un trait d'union ne coupe pas un mot (« J'ai », « aujourd'hui », « peut-être »), ni un point ou une virgule entre deux chiffres (« 3,5 »)
 - **Option espaces** — une case à cocher pour inclure ou exclure les espaces du nombre de caractères
 - **Temps de lecture estimé** — basé sur une vitesse moyenne de 200 mots par minute
-- **Mots les plus utilisés** — les 10 mots les plus fréquents avec leur nombre d'occurrences, leur pourcentage et une barre comparée au premier mot (les mots vides français sont exclus)
+- **Mots les plus utilisés** — les 10 mots les plus fréquents avec leur nombre d'occurrences, leur pourcentage et une barre comparée au premier mot (les mots vides français sont exclus, et « l'oiseau » compte comme « oiseau »)
 - **Copier le texte** — copie dans le presse-papiers, avec un retour visuel "Copié !" pendant 2 secondes
 - **Effacer et récupérer** — vide la page en un clic, avec un bouton pour récupérer le texte effacé par erreur
 - **Texte d'exemple** — un bouton pour essayer l'application sans rien écrire
