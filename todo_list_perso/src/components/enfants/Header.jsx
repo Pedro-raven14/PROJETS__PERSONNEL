@@ -1,23 +1,26 @@
-import { Container, Icon } from "lucide-react";
+import { Container } from "lucide-react";
 import React from "react";
+
+// Date du jour en toutes lettres, par exemple « mercredi 24 décembre »
+const today = new Date().toLocaleDateString("fr-FR", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+});
 
 const Header = () => {
   return (
-    <header>
-      <div className="flex flex-wrap justify-between items-center gap-2">
-        <div className="flex items-center">
-          <Container size={45} className="mr-3 shrink-0" />
-          <div>
-            <h1 className="font-bold">Personnelle</h1>
-            <code className="text-[gray] text-sm">
-              Elimine toutes tes tâches aujourd'hui aussi
-            </code>
-          </div>
+    <header className="flex flex-wrap justify-between items-center gap-3">
+      <div className="flex items-center">
+        <Container size={45} className="mr-3 shrink-0" aria-hidden="true" />
+        <div>
+          <h1 className="font-bold">Ma todo list</h1>
+          <code className="color-gray text-sm">
+            Élimine toutes tes tâches, aujourd'hui aussi.
+          </code>
         </div>
-        <code className="text-blue-400 text-sm">
-          Pedro personnellae
-        </code>
       </div>
+      <code className="color-primary text-sm first-letter:uppercase">{today}</code>
     </header>
   );
 };

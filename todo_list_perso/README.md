@@ -1,17 +1,23 @@
-# Todo list personnelle
+# Ma todo list
 
 **En ligne : https://todo-list-pedro.vercel.app**
 
-Une liste de tâches simple : ajouter, cocher, supprimer.
+Une liste de tâches simple et rapide, au thème sombre.
 
 ## Fonctionnalités
 
-- Ajout d'une tâche (bouton « Ajouter » ou touche Entrée), champ vide refusé
-- Clic sur une tâche pour la marquer comme terminée, ou la remettre à faire
-- Suppression d'une tâche
-- Compteurs de tâches restantes et terminées
+- Ajout d’une tâche (bouton « Ajouter » ou touche Entrée), champ vide refusé
+- Case à cocher pour marquer une tâche comme terminée (titre barré) ou la remettre à faire
+- Modification d’une tâche (bouton crayon ou double-clic, Entrée pour valider, Échap pour annuler)
+- Suppression d’une tâche
+- Barre de progression et compteur « X sur Y »
+- Filtres : Toutes, À faire, Terminées
+- Bouton « Effacer les terminées »
+- Numérotation selon la position dans la liste
+- Date du jour dans l’en-tête
 - Message quand la liste est vide
 - Tâches retrouvées après un rechargement de la page
+- Accessible au clavier (boutons et libellés pour les lecteurs d’écran)
 - Responsive mobile
 
 ## Stack

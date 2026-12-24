@@ -77,15 +77,21 @@
 
 ## Fonctionnalités
 
-- **Ajout de tâche** — formulaire avec un champ texte et un bouton "Ajouter" ; la tâche est créée uniquement si le champ n'est pas vide (après trim)
-- **Liste des tâches** — affichage de toutes les tâches ajoutées avec leur numéro d'ordre, leur titre et un bouton de suppression
-- **Marquer comme complétée** — clic sur une tâche pour basculer son état `complete` (toggle `true` / `false`)
-- **Suppression d'une tâche** — bouton poubelle par tâche, avec `stopPropagation` pour ne pas déclencher le toggle en même temps
-- **Compteur de tâches restantes** — affiche dynamiquement le nombre de tâches non complétées dans l'en-tête de la liste
-- **Compteur de tâches terminées** — le footer affiche combien de tâches ont été accomplies (accord pluriel inclus)
-- **État vide** — message d'encouragement affiché quand aucune tâche n'est présente
-- **Réinitialisation de l'input** — le champ texte est vidé automatiquement après chaque ajout
-- **Responsive mobile** — layout adaptatif : padding réduit, formulaire en colonne sur petit écran, header avec flex-wrap, texte long des tâches avec retour à la ligne automatique
+- **Ajout de tâche** — champ texte et bouton « Ajouter » (ou touche Entrée) ; la tâche n’est créée que si le champ n’est pas vide (après trim), puis le champ est vidé
+- **Case à cocher** — un bouton rond par tâche pour la marquer comme terminée ou la remettre à faire ; une tâche terminée a son titre barré et grisé
+- **Modification** — bouton crayon ou double-clic sur le titre ; Entrée ou clic ailleurs pour valider, Échap pour annuler
+- **Suppression** — bouton poubelle par tâche
+- **Numérotation** — chaque tâche affiche sa position dans la liste (recalculée après une suppression)
+- **Progression** — barre de progression et compteur « X sur Y » des tâches terminées
+- **Compteur de tâches restantes** — dans le titre de la liste, au singulier ou au pluriel
+- **Filtres** — Toutes, À faire, Terminées, avec un message adapté quand un filtre est vide
+- **Effacer les terminées** — supprime d’un coup toutes les tâches terminées
+- **Pied de page** — nombre de tâches terminées (accord pluriel inclus) et signature
+- **État vide** — message d’encouragement quand aucune tâche n’est présente
+- **Date du jour** — affichée en toutes lettres dans l’en-tête
+- **Sauvegarde** — les tâches sont gardées dans le `localStorage` et retrouvées après un rechargement
+- **Accessibilité** — tous les contrôles sont des boutons utilisables au clavier, avec des libellés pour les lecteurs d’écran
+- **Responsive mobile** — formulaire en colonne sur petit écran, textes longs avec retour à la ligne
 
 ---
 

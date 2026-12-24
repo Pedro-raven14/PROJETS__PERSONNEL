@@ -1,16 +1,30 @@
 @import "tailwindcss";
 @plugin "daisyui" {
-  themes: all;
+  themes: dark --default;
 }
 
+/* =============================================
+   BASE — thème sombre, accent bleu
+   ============================================= */
 :root {
+  --bg: #141414;
+  --surface: #171717;
+  --border: #272727;
+  --text: rgba(255, 255, 255, 0.87);
+  --muted: #888;
+  --primary: #2870ff;
+  --primary-soft: rgba(59, 121, 246, 0.15);
+  --primary-border: rgba(59, 121, 246, 0.35);
+  --success: #10b981;
+  --danger: #f87171;
+
   font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
   line-height: 1.5;
   font-weight: 400;
 
-  color-scheme: light dark;
-  color: rgba(255, 255, 255, 0.87);
-  background-color: #141414;
+  color-scheme: dark;
+  color: var(--text);
+  background-color: var(--bg);
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -18,8 +32,15 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background-color: var(--bg);
+}
+
 #root {
-  max-width: 1280px;
+  max-width: 900px;
   margin: 0 auto;
   padding: 1rem;
 }
@@ -28,52 +49,6 @@
   #root {
     padding: 2rem;
   }
-}
-
-.box {
-  background-color: #171717;
-  border-radius: 8px;
-  border: 1px solid #272727;
-  padding: 14px;
-}
-
-@media (min-width: 640px) {
-  .box {
-    padding: 24px;
-  }
-}
-
-.color-primary {
-  color: rgba(59, 121, 246, 1);
-}
-
-.color-gray {
-  color: #888;
-}
-
-.important {
-  background-color: rgba(59, 121, 246, 0.15);
-  color: #2870ff;
-  padding: 5px 8px;
-  border-radius: 8px;
-  font-weight: 900;
-  margin: 0 2px;
-  font-size: 0.8em;
-}
-
-a {
-  font-weight: 500;
-  color: rgba(59, 121, 246, 1);
-  text-decoration: inherit;
-}
-a:hover {
-  color: #535bf2;
-}
-
-body {
-  margin: 0;
-  min-width: 320px;
-  min-height: 100vh;
 }
 
 h1 {
@@ -101,6 +76,47 @@ li {
   list-style: none;
 }
 
+.color-primary {
+  color: var(--primary);
+}
+
+.color-gray {
+  color: var(--muted);
+}
+
+.text-accent {
+  color: var(--success);
+}
+
+/* =============================================
+   CARTES
+   ============================================= */
+.box {
+  background-color: var(--surface);
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  padding: 14px;
+}
+
+@media (min-width: 640px) {
+  .box {
+    padding: 24px;
+  }
+}
+
+.important {
+  background-color: var(--primary-soft);
+  color: var(--primary);
+  padding: 5px 8px;
+  border-radius: 8px;
+  font-weight: 900;
+  margin: 0 2px;
+  font-size: 0.8em;
+}
+
+/* =============================================
+   BOUTONS
+   ============================================= */
 button {
   border-radius: 8px;
   border: 1px solid transparent;
@@ -109,62 +125,132 @@ button {
   font-weight: 500;
   font-family: inherit;
   background-color: #1a1a1a;
+  color: inherit;
   cursor: pointer;
-  transition: border-color 0.25s;
+  transition: border-color 0.2s, background-color 0.2s, color 0.2s;
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
 }
 
 button:hover {
-  background-color: rgba(59, 121, 246, 0.15);
+  background-color: var(--primary-soft);
   border-color: rgba(59, 121, 246, 0.25);
 }
 
-button:focus,
 button:focus-visible,
-a:focus,
-a:focus-visible {
-  outline: 4px auto rgba(59, 121, 246, 0.25);
+input:focus-visible {
+  outline: 3px solid rgba(59, 121, 246, 0.45);
+  outline-offset: 2px;
 }
 
 .button-primary {
-  background-color: rgba(59, 121, 246, 0.15);
-  color: #2870ff;
-}
-.button-primary:hover {
-  background-color: rgba(59, 121, 246, 0.25);
-  border-color: rgba(59, 121, 246, 0.35);
+  background-color: var(--primary-soft);
+  color: var(--primary);
 }
 
-@media (prefers-color-scheme: light) {
-  :root {
-    color: #213547;
-    background-color: #ffffff;
-  }
-  a:hover {
-    color: #747bff;
-  }
-  button {
-    background-color: #f9f9f9;
-  }
+.button-primary:hover {
+  background-color: rgba(59, 121, 246, 0.25);
+  border-color: var(--primary-border);
 }
+
+.filter {
+  padding: 0.35em 0.9em;
+  font-size: 0.875rem;
+  background-color: transparent;
+  border-color: var(--border);
+  color: var(--muted);
+}
+
+.filter-active {
+  background-color: var(--primary-soft);
+  border-color: var(--primary-border);
+  color: var(--primary);
+}
+
+.icon-button {
+  padding: 0.5em;
+  background-color: var(--primary-soft);
+  color: var(--primary);
+}
+
+.icon-danger:hover {
+  background-color: rgba(248, 113, 113, 0.15);
+  border-color: rgba(248, 113, 113, 0.35);
+  color: var(--danger);
+}
+
+/* =============================================
+   CHAMP DE SAISIE
+   ============================================= */
 .input {
-  background-color: #171717;
-  border: 1px solid #272727;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 8px;
   font-size: 16px;
   height: 40px;
   width: 100%;
-  padding: 0 20px;
-  color: gray;
+  padding: 0 16px;
+  color: var(--text);
+}
+
+.input::placeholder {
+  color: #666;
 }
 
 .input:focus {
   outline: none;
-  color: white;
   border-color: rgba(59, 121, 246, 0.55);
 }
+
+.input-edit {
+  height: 34px;
+  padding: 0 10px;
+}
+
+/* =============================================
+   PROGRESSION
+   ============================================= */
+.progress-track {
+  flex: 1;
+  height: 8px;
+  border-radius: 9999px;
+  background-color: var(--border);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: 9999px;
+  background-color: var(--primary);
+  transition: width 0.3s ease;
+}
+
+/* =============================================
+   TÂCHES
+   ============================================= */
+.task {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background-color: var(--surface);
+  padding: 12px;
+  transition: border-color 0.2s, background-color 0.2s;
+}
+
+.task:hover {
+  background-color: rgba(59, 121, 246, 0.03);
+  border-color: rgba(59, 121, 246, 0.2);
+}
+
+@media (min-width: 640px) {
+  .task {
+    padding: 16px 20px;
+  }
+}
+
 .item {
   display: flex;
   align-items: center;
@@ -173,50 +259,56 @@ a:focus-visible {
   flex: 1;
 }
 
-.item .text-white {
+.task-title {
+  font-weight: 700;
+  color: #fff;
   overflow-wrap: break-word;
   word-break: break-word;
   min-width: 0;
 }
-.default {
-  background-color: #171717;
-  border-color: #272727;
+
+.task-done .task-title {
+  color: var(--muted);
+  text-decoration: line-through;
+  font-weight: 500;
 }
-.default:hover {
-  background-color: rgba(59, 121, 246, 0.03);
-  border-color: rgba(59, 121, 246, 0.15);
+
+.check {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  flex-shrink: 0;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 2px solid #3a3a3a;
+  background-color: transparent;
 }
+
+.check:hover {
+  border-color: var(--primary);
+  background-color: var(--primary-soft);
+}
+
+.check-done,
+.check-done:hover {
+  border-color: var(--primary);
+  background-color: var(--primary);
+  color: #fff;
+}
+
 .id {
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
   width: 30px;
   height: 30px;
   border-radius: 9999px;
   font-weight: 900;
-  margin: 0 2px;
   font-size: 0.8em;
-  font-weight: 900;
 }
 
 .idDefault {
-  background-color: rgba(59, 121, 246, 0.15);
-  color: #2870ff;
-}
-
-.container {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  border-radius: 8px;
-  border: 1px solid;
-  padding: 12px;
-  cursor: pointer;
-}
-
-@media (min-width: 640px) {
-  .container {
-    padding: 24px;
-  }
+  background-color: var(--primary-soft);
+  color: var(--primary);
 }

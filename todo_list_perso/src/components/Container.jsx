@@ -16,6 +16,7 @@ const Container = () => {
       return [];
     }
   });
+  const [filter, setFilter] = useState("toutes");
 
   useEffect(() => {
     try {
@@ -26,36 +27,54 @@ const Container = () => {
   }, [tasks]);
 
   const add = (title) => {
-    const newtask = {
+    const newTask = {
       // identifiant unique, même après des suppressions
       id: tasks.reduce((max, task) => Math.max(max, task.id), 0) + 1,
-      title: title,
+      title: title.trim(),
       complete: false,
     };
-    setTasks([...tasks, newtask]);
+    setTasks([...tasks, newTask]);
   };
 
-  const edit = (id, completevalue) => {
+  const toggle = (id) => {
     setTasks(
       tasks.map((task) =>
-        task.id === id ? { ...task, complete: completevalue } : task
+        task.id === id ? { ...task, complete: !task.complete } : task
       )
     );
+  };
+
+  const rename = (id, title) => {
+    setTasks(tasks.map((task) => (task.id === id ? { ...task, title } : task)));
   };
 
   const del = (id) => {
     setTasks(tasks.filter((task) => task.id !== id));
   };
 
-  const completetask = tasks.filter((task) => task.complete).length;
-  const incompletetask = tasks.length - completetask
+  const clearCompleted = () => {
+    setTasks(tasks.filter((task) => !task.complete));
+  };
+
+  const completeCount = tasks.filter((task) => task.complete).length;
+  const remainingCount = tasks.length - completeCount;
 
   return (
     <main>
       <Header />
       <Input add={add} />
-      <List tasks={tasks} edit={edit} del={del} incompletetask={incompletetask} />
-      <Footer completetask={completetask} />
+      <List
+        tasks={tasks}
+        filter={filter}
+        setFilter={setFilter}
+        toggle={toggle}
+        rename={rename}
+        del={del}
+        clearCompleted={clearCompleted}
+        completeCount={completeCount}
+        remainingCount={remainingCount}
+      />
+      <Footer completeCount={completeCount} />
     </main>
   );
 };
