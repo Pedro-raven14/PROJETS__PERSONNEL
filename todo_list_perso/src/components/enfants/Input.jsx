@@ -15,7 +15,7 @@ const Input = ({ add }) => {
   return (
     <section className="box mt-10 mb-5">
       <h2 className="font-bold flex items-center gap-3">
-        Ajoute une tâche
+        Ajoute une tâche, Big Bro
         <Smile size={26} className="text-green-500" aria-hidden="true" />
       </h2>
       <form
