@@ -232,7 +232,7 @@ export const Login = ({ setAuth }: LoginProps) => {
             </div>
 
             <div className="mt-4 text-center footer-info text-sm text-[#6c757d]">
-              <p>© 2025 YOURSGRH. Tous droits réservés.</p>
+              <p>© 2026 YOURSGRH. Tous droits réservés.</p>
             </div>
           </div>
         </div>
