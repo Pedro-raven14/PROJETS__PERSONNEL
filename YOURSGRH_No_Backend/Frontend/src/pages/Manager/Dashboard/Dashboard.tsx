@@ -86,7 +86,7 @@ const Dashboard = () => {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
       <PageHeader
-        title={`Bonjour, ${employee?.prenom ?? "Manager"} 👋`}
+        title={`Bonjour, ${employee?.prenom ?? "Manager"}`}
         subtitle="Voici l'état de votre équipe"
       />
 

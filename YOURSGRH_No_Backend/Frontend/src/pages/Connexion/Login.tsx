@@ -1,5 +1,6 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { MousePointerClick } from "lucide-react";
 import { authService } from "../../lib/mockService";
 import { DEMO_ACCOUNTS } from "../../lib/mockData";
 
@@ -207,8 +208,9 @@ export const Login = ({ setAuth }: LoginProps) => {
               background: "#f8f9ff", border: "1px solid #e0e7ff",
               borderRadius: "0.625rem",
             }}>
-              <p style={{ margin: "0 0 0.5rem", fontSize: "0.75rem", fontWeight: 600, color: "#4361ee", textTransform: "uppercase", letterSpacing: "0.04em" }}>
-                🎭 Connexion en un clic
+              <p style={{ display: "flex", alignItems: "center", gap: "0.4rem", margin: "0 0 0.5rem", fontSize: "0.75rem", fontWeight: 600, color: "#4361ee", textTransform: "uppercase", letterSpacing: "0.04em" }}>
+                <MousePointerClick size={15} aria-hidden="true" />
+                Connexion en un clic
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {DEMO_ACCOUNTS.map((acc) => (
