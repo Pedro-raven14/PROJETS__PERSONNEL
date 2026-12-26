@@ -25,21 +25,21 @@ class EmailService {
     if (this.publicKey) {
       emailjs.init(this.publicKey);
       this.isInitialized = true;
-      console.log('✅ EmailJS initialisé côté frontend');
+      console.log('EmailJS initialisé côté frontend');
     } else {
-      console.warn('⚠️ EmailJS non configuré - variables d\'environnement manquantes');
+      console.warn('EmailJS non configuré - variables d\'environnement manquantes');
     }
   }
 
   async sendUserCredentials(credentials: EmailCredentials): Promise<boolean> {
     if (!this.isInitialized) {
-      console.error('❌ EmailJS non initialisé');
+      console.error('EmailJS non initialisé');
       this.logCredentials(credentials);
       return false;
     }
 
     if (!this.serviceId || !this.templateId) {
-      console.error('❌ Configuration EmailJS incomplète');
+      console.error('Configuration EmailJS incomplète');
       this.logCredentials(credentials);
       return false;
     }
@@ -61,13 +61,13 @@ class EmailService {
         templateParams
       );
 
-      console.log(`✅ Email envoyé via EmailJS à ${credentials.email}`);
+      console.log(`Email envoyé via EmailJS à ${credentials.email}`);
       console.log(`EmailJS Response: ${response.status} - ${response.text}`);
       
       return true;
       
     } catch (error: any) {
-      console.error(`❌ Erreur EmailJS pour ${credentials.email}:`, error);
+      console.error(`Erreur EmailJS pour ${credentials.email}:`, error);
       
       // Fallback: log des identifiants
       this.logCredentials(credentials);
@@ -80,18 +80,18 @@ class EmailService {
     const loginUrl = window.location.origin + '/login';
     
     console.log('\n' + '='.repeat(70));
-    console.log(`📧 EMAILJS FALLBACK - ${new Date().toLocaleString()}`);
+    console.log(`EMAILJS FALLBACK - ${new Date().toLocaleString()}`);
     console.log('='.repeat(70));
-    console.log(`👤 ÉTUDIANT: ${credentials.prenom} ${credentials.nom}`);
-    console.log(`📧 EMAIL: ${credentials.email}`);
-    console.log(`🔑 MOT DE PASSE: ${credentials.password}`);
-    console.log(`🔗 CONNEXION: ${loginUrl}`);
+    console.log(`ÉTUDIANT: ${credentials.prenom} ${credentials.nom}`);
+    console.log(`EMAIL: ${credentials.email}`);
+    console.log(`MOT DE PASSE: ${credentials.password}`);
+    console.log(`CONNEXION: ${loginUrl}`);
     console.log('='.repeat(70));
   }
 
   // Méthode pour tester EmailJS
   async testEmailService(): Promise<boolean> {
-    console.log('🧪 Test du service EmailJS...');
+    console.log('Test du service EmailJS...');
     
     const testCredentials: EmailCredentials = {
       email: 'test@example.com',

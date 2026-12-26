@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import DataTable, { type TableColumn } from 'react-data-table-component';
-import { Users, ChevronUp, ChevronDown, Minus, Target as TargetIcon } from 'lucide-react';
+import { Users, ArrowRight, ChevronUp, ChevronDown, Minus, Trophy, Target as TargetIcon } from 'lucide-react';
 import axios from 'axios';
 import { API_URL } from '../../../../../config/api';
 
@@ -412,9 +412,11 @@ const RankingSection: React.FC<RankingProps> = ({ rankingType, onRankingTypeChan
         {/* Section objectif */}
         <div className="mt-4 p-4 bg-linear-to-r from-blue-50 to-cyan-50 rounded-lg border border-blue-100">
           <div className="flex items-center mb-2">
-            <TargetIcon className="w-4 h-4 text-blue-600 mr-2" />
+            {isInTop10
+              ? <Trophy className="w-4 h-4 text-blue-600 mr-2" />
+              : <TargetIcon className="w-4 h-4 text-blue-600 mr-2" />}
             <div className="text-sm font-medium text-blue-900">
-              {isInTop10 ? '🎉 Félicitations !' : '🎯 Objectif'}
+              {isInTop10 ? 'Félicitations !' : 'Objectif'}
             </div>
           </div>
 
@@ -433,7 +435,8 @@ const RankingSection: React.FC<RankingProps> = ({ rankingType, onRankingTypeChan
                 avec <span className="font-semibold">{currentData?.uatmCoins} UC</span>
               </div>
               <div className="mt-2 text-sm font-semibold text-blue-800">
-                ➡️ Il vous manque <span className="text-blue-900">{pointsToTop10} UC</span> pour entrer dans le top 10
+                <ArrowRight className="inline-block w-4 h-4 mr-1 -mt-0.5" aria-hidden="true" />
+                Il vous manque <span className="text-blue-900">{pointsToTop10} UC</span> pour entrer dans le top 10
               </div>
             </>
           )}

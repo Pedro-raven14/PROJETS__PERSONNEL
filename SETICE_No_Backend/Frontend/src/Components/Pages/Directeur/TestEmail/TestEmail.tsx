@@ -45,19 +45,19 @@ const TestEmail: React.FC = () => {
               <div className="flex items-center gap-2">
                 <span className="font-medium">Service ID:</span>
                 <span className={import.meta.env.VITE_EMAILJS_SERVICE_ID ? 'text-green-600' : 'text-red-600'}>
-                  {import.meta.env.VITE_EMAILJS_SERVICE_ID ? '✓ Configuré' : '✗ Manquant'}
+                  {import.meta.env.VITE_EMAILJS_SERVICE_ID ? 'Configuré' : 'Manquant'}
                 </span>
               </div>
               <div className="flex items-center gap-2">
                 <span className="font-medium">Template ID:</span>
                 <span className={import.meta.env.VITE_EMAILJS_TEMPLATE_ID ? 'text-green-600' : 'text-red-600'}>
-                  {import.meta.env.VITE_EMAILJS_TEMPLATE_ID ? '✓ Configuré' : '✗ Manquant'}
+                  {import.meta.env.VITE_EMAILJS_TEMPLATE_ID ? 'Configuré' : 'Manquant'}
                 </span>
               </div>
               <div className="flex items-center gap-2">
                 <span className="font-medium">Public Key:</span>
                 <span className={import.meta.env.VITE_EMAILJS_PUBLIC_KEY ? 'text-green-600' : 'text-red-600'}>
-                  {import.meta.env.VITE_EMAILJS_PUBLIC_KEY ? '✓ Configuré' : '✗ Manquant'}
+                  {import.meta.env.VITE_EMAILJS_PUBLIC_KEY ? 'Configuré' : 'Manquant'}
                 </span>
               </div>
             </div>

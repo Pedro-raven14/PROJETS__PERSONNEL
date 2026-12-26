@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
-import { Eye, EyeOff, Lock } from "lucide-react";
+import { CheckCircle, Eye, EyeOff, Lock } from "lucide-react";
 import { API_URL } from '../../../config/api';
 
 const ChangePassword = () => {
@@ -55,10 +55,10 @@ const ChangePassword = () => {
 
             localStorage.setItem("token", res.data.access_token);
 
-            setSuccess("Mot de passe mis à jour avec succès 🎉");
+            setSuccess("Mot de passe mis à jour avec succès");
 
             setTimeout(() => {
-                navigate("/"); // 🔥 container décide
+                navigate("/"); // le conteneur décide
             }, 1200);
         } catch (err) {
             const message = axios.isAxiosError(err) ? err.response?.data?.message : null;
@@ -94,6 +94,7 @@ const ChangePassword = () => {
 
                 {success && (
                     <div className="mb-4 text-sm text-green-700 bg-green-50 border border-green-200 rounded-lg p-3">
+                        <CheckCircle size={16} className="inline-block mr-2 -mt-0.5" aria-hidden="true" />
                         {success}
                     </div>
                 )}

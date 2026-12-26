@@ -1,5 +1,5 @@
 import React from 'react';
-import { Calendar, PlusSquare, UserPlus } from 'lucide-react';
+import { Calendar, GraduationCap, PlusSquare, Presentation, UserPlus } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
 
@@ -40,7 +40,7 @@ const HeaderSection: React.FC = () => {
     // Naviguer vers la page étudiants avec un paramètre pour ouvrir le modal
     navigate('/directeur/etudiant?action=add');
     toast.success('Redirection vers la page étudiants...', {
-      icon: '👨‍🎓',
+      icon: <GraduationCap className="w-5 h-5 text-green-600" />,
       duration: 2000,
     });
   };
@@ -49,7 +49,7 @@ const HeaderSection: React.FC = () => {
     // Naviguer vers la page formateurs avec un paramètre pour ouvrir le formulaire
     navigate('/directeur/formateur?action=add');
     toast.success('Redirection vers la page formateurs...', {
-      icon: '👨‍🏫',
+      icon: <Presentation className="w-5 h-5 text-indigo-600" />,
       duration: 2000,
     });
   };
@@ -58,7 +58,7 @@ const HeaderSection: React.FC = () => {
     // Naviguer vers la page promotions avec un paramètre pour ouvrir le modal
     navigate('/directeur/promotion?action=add');
     toast.success('Redirection vers la page promotions...', {
-      icon: '🎓',
+      icon: <Calendar className="w-5 h-5 text-blue-600" />,
       duration: 2000,
     });
   };

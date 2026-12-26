@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from "react";
 import axios from "axios";
 import DataTable from "react-data-table-component";
-import { 
+import {
+  BookOpen, 
   Search, 
   Filter, 
   Eye, 
@@ -593,7 +594,7 @@ const EspacePedagogique = () => {
               <div className="min-h-[350px] flex flex-col items-center justify-center py-12">
                 <div className="text-center">
                   <div className="mx-auto w-24 h-24 bg-gray-100 rounded-full flex items-center justify-center mb-4">
-                    <div className="text-gray-400 text-3xl">📚</div>
+                    <BookOpen className="w-10 h-10 text-gray-400" aria-hidden="true" />
                   </div>
                   <h3 className="text-xl font-semibold text-gray-700 mb-2">
                     Aucun Espace Pédagogique
