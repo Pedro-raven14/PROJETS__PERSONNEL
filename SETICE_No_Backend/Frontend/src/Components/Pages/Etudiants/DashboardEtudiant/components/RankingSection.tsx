@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import DataTable, { type TableColumn } from 'react-data-table-component';
 import { Users, ArrowRight, ChevronUp, ChevronDown, Minus, Trophy, Target as TargetIcon } from 'lucide-react';
 import axios from 'axios';
 import { API_URL } from '../../../../../config/api';
@@ -36,19 +35,19 @@ type Team = {
 
 const EvolutionIcon: React.FC<{ type: 'up' | 'down' | 'stable'; value: number }> = ({ type, value }) => {
   if (type === 'up') return (
-    <div className="flex items-center text-green-600 bg-green-50 px-2 py-1 rounded">
+    <div className="flex items-center text-green-600 bg-green-50 px-1.5 py-1 rounded">
       <ChevronUp className="w-3 h-3" />
       <span className="text-xs font-medium ml-1">{value}</span>
     </div>
   );
   if (type === 'down') return (
-    <div className="flex items-center text-red-600 bg-red-50 px-2 py-1 rounded">
+    <div className="flex items-center text-red-600 bg-red-50 px-1.5 py-1 rounded">
       <ChevronDown className="w-3 h-3" />
       <span className="text-xs font-medium ml-1">{value}</span>
     </div>
   );
   return (
-    <div className="flex items-center text-gray-500 bg-gray-50 px-2 py-1 rounded">
+    <div className="flex items-center text-gray-500 bg-gray-50 px-1.5 py-1 rounded">
       <Minus className="w-3 h-3" />
       <span className="text-xs font-medium ml-1">{value}</span>
     </div>
@@ -168,7 +167,7 @@ const RankingSection: React.FC<RankingProps> = ({ rankingType, onRankingTypeChan
   const top10Data = rankingType === 'individual' ? individualRankings : teamRankings;
 
   // Calculer les données à afficher
-  let displayData = [...top10Data];
+  let displayData: (Student | Team)[] = [...top10Data];
 
   if (!isInTop10) {
     // Si hors top 10, ajouter la ligne de l'utilisateur/équipe en dernier
@@ -201,213 +200,52 @@ const RankingSection: React.FC<RankingProps> = ({ rankingType, onRankingTypeChan
   const pointsToTop10 = getPointsToTop10();
   const currentData = rankingType === 'individual' ? currentStudent : currentTeam;
 
-  // ==================== CONFIGURATION DES COLONNES ====================
-
-  const individualColumns: TableColumn<Student>[] = [
-    {
-      name: 'RANG',
-      selector: (row) => row.rank,
-      sortable: true,
-      width: '70px',
-      cell: (row) => {
-        const isCurrentUser = row.id === currentStudent?.id;
-        return (
-          <div className="flex items-center justify-center">
-            <div className={`w-7 h-7 rounded-full flex items-center justify-center text-sm font-bold ${isCurrentUser
-              ? 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white'
-              : 'bg-gray-100 text-gray-700'
-              }`}>
-              #{row.rank}
-            </div>
-          </div>
-        );
-      },
-    },
-    {
-      name: 'ÉTUDIANT',
-      selector: (row) => row.name,
-      sortable: true,
-      cell: (row) => {
-        const isCurrentUser = row.id === currentStudent?.id;
-        return (
-          <div className="flex items-center">
-            <div className={`w-8 h-8 rounded-full flex items-center justify-center text-white font-bold text-sm mr-3 ${isCurrentUser
-              ? 'bg-linear-to-r from-blue-600 to-cyan-500'
-              : 'bg-linear-to-r from-blue-500 to-cyan-400'
-              }`}>
-              {row.name.charAt(0)}
-            </div>
-            <div>
-              <div className={`font-medium ${isCurrentUser ? 'text-blue-700' : 'text-gray-900'}`}>
-                {row.name}
-                {/* {isCurrentUser && <span className="ml-2 text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded">VOUS</span>} */}
-              </div>
-            </div>
-          </div>
-        );
-      },
-    },
-    {
-      name: 'POINTS',
-      selector: (row) => row.uatmCoins,
-      sortable: true,
-      width: '120px',
-      cell: (row) => {
-        const isCurrentUser = row.id === currentStudent?.id;
-        return (
-          <div className={`font-bold ${isCurrentUser ? 'text-blue-700' : 'text-gray-900'}`}>
-            {row.uatmCoins} <span className="text-xs text-gray-500">UC</span>
-          </div>
-        );
-      },
-    },
-    {
-      name: 'VAR.',
-      selector: (row) => row.evolutionValue,
-      sortable: true,
-      width: '80px',
-      cell: (row) => <EvolutionIcon type={row.evolution} value={row.evolutionValue} />,
-    },
-  ];
-
-  const teamColumns: TableColumn<Team>[] = [
-    {
-      name: 'RANG',
-      selector: (row) => row.rank,
-      sortable: true,
-      width: '70px',
-      cell: (row) => {
-        const isCurrentTeam = row.id === currentTeam?.id;
-        return (
-          <div className="flex items-center justify-center">
-            <div className={`w-7 h-7 rounded-full flex items-center justify-center text-sm font-bold ${isCurrentTeam
-              ? 'bg-gradient-to-r from-purple-600 to-pink-500 text-white'
-              : 'bg-gray-100 text-gray-700'
-              }`}>
-              #{row.rank}
-            </div>
-          </div>
-        );
-      },
-    },
-    {
-      name: 'ÉQUIPE',
-      selector: (row) => row.name,
-      sortable: true,
-      cell: (row) => {
-        const isCurrentTeam = row.id === currentTeam?.id;
-        return (
-          <div className="flex items-center">
-            <div className={`w-8 h-8 rounded-full flex items-center justify-center text-white font-bold text-sm mr-3 ${isCurrentTeam
-              ? 'bg-gradient-to-r from-purple-600 to-pink-500'
-              : 'bg-gradient-to-r from-purple-500 to-pink-400'
-              }`}>
-              {row.name.charAt(0)}
-            </div>
-            <div>
-              <div className={`font-medium flex flex-col justify-center ${isCurrentTeam ? 'text-purple-700' : 'text-gray-900'}`}>
-                {row.name}
-                {/* {isCurrentTeam && <span className="ml-2 text-[8px] bg-purple-100 text-purple-800 px-2 py-0.5 rounded">votre équipe</span>} */}
-              </div>
-            </div>
-          </div>
-        );
-      },
-    },
-    {
-      name: 'POINTS',
-      selector: (row) => row.uatmCoins,
-      sortable: true,
-      width: '120px',
-      cell: (row) => {
-        const isCurrentTeam = row.id === currentTeam?.id;
-        return (
-          <div className={`font-bold ${isCurrentTeam ? 'text-purple-700' : 'text-gray-900'}`}>
-            {row.uatmCoins} <span className="text-xs text-gray-500">UC</span>
-            <div className="text-xs text-gray-500">×{row.multiplier}</div>
-          </div>
-        );
-      },
-    },
-    {
-      name: 'VAR.',
-      selector: (row) => row.evolution,
-      sortable: true,
-      width: '80px',
-      cell: (row) => <EvolutionIcon type={row.evolution} value={1} />,
-    },
-  ];
-
-  // ==================== STYLES ====================
+  const isTeam = rankingType === 'team';
+  const rows = [...displayData].sort((a, b) => a.rank - b.rank);
 
   return (
     <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
-      <div className="flex items-center justify-between mb-6">
-        <h2 className="text-lg font-semibold text-gray-900 flex items-center">
-
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <h2 className="text-lg font-semibold text-gray-900">
           Classement {rankingType === 'individual' ? 'Individuel' : 'par Équipe'}
         </h2>
         <ToggleButton active={rankingType} onChange={onRankingTypeChange} />
       </div>
 
-      <div className="mb-4" style={{ minHeight: '500px' }}>
-        {loading && (
-          <div className="text-center py-10 text-gray-500 text-sm">
-            Chargement du classement...
-          </div>
-        )}
-
-        <DataTable
-          columns={rankingType === 'individual' ? individualColumns as any : teamColumns as any}
-          data={displayData}
-          customStyles={{
-            headRow: {
-              style: {
-                borderTopWidth: '1px',
-                borderTopColor: '#e5e7eb',
-                borderBottomWidth: '1px',
-                borderBottomColor: '#e5e7eb',
-                backgroundColor: '#f9fafb',
-                minHeight: '45px',
-              },
-            },
-            headCells: {
-              style: {
-                fontSize: '0.75rem',
-                fontWeight: 600,
-                color: '#6b7280',
-                textTransform: 'uppercase' as const,
-                letterSpacing: '0.05em',
-                paddingLeft: '8px',
-                paddingRight: '8px',
-              },
-            },
-            cells: {
-              style: {
-                fontSize: '0.875rem',
-                paddingLeft: '8px',
-                paddingRight: '8px',
-              },
-            },
-            rows: {
-              style: {
-                fontSize: '0.875rem',
-                minHeight: '60px',
-                '&:not(:last-of-type)': {
-                  borderBottomWidth: '1px',
-                  borderBottomColor: '#f3f4f6',
-                },
-                '&:hover': {
-                  backgroundColor: '#f8fafc',
-                },
-              },
-            },
-          }}
-          pagination={false}
-          dense
-          noHeader
-          responsive
-        />
+      <div>
+        {/* Liste plutôt que tableau : la carte est étroite, les noms gardent toute la place restante. */}
+        <ol className="divide-y divide-gray-100">
+          {rows.map((row) => {
+            const isCurrent = row.id === current.id;
+            const accent = isTeam ? 'text-purple-700' : 'text-blue-700';
+            return (
+              <li
+                key={row.id}
+                aria-current={isCurrent ? 'true' : undefined}
+                className={`flex items-center gap-2.5 px-2 py-3 text-sm rounded-lg ${isCurrent ? (isTeam ? 'bg-purple-50' : 'bg-blue-50') : ''}`}
+              >
+                <span
+                  className={`w-7 h-7 shrink-0 rounded-full flex items-center justify-center text-xs font-bold ${isCurrent
+                    ? (isTeam ? 'bg-purple-600 text-white' : 'bg-blue-600 text-white')
+                    : 'bg-gray-100 text-gray-700'
+                    }`}
+                >
+                  {row.rank}
+                </span>
+                <span className={`flex-1 min-w-0 font-medium leading-snug break-words ${isCurrent ? accent : 'text-gray-900'}`}>
+                  {row.name}
+                </span>
+                <span className={`shrink-0 text-right font-bold whitespace-nowrap ${isCurrent ? accent : 'text-gray-900'}`}>
+                  {row.uatmCoins} <span className="text-xs font-medium text-gray-500">UC</span>
+                  {'multiplier' in row && <span className="block text-xs font-medium text-gray-500">×{row.multiplier}</span>}
+                </span>
+                <span className="shrink-0">
+                  <EvolutionIcon type={row.evolution} value={'evolutionValue' in row ? row.evolutionValue : row.evolution === 'stable' ? 0 : 1} />
+                </span>
+              </li>
+            );
+          })}
+        </ol>
 
         {/* Section objectif */}
         <div className="mt-4 p-4 bg-linear-to-r from-blue-50 to-cyan-50 rounded-lg border border-blue-100">
